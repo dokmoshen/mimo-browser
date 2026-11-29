@@ -71,7 +71,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.mimo.browser.ui.LocalMimoHaptics
 import app.mimo.browser.ui.theme.LocalInterfaceBlur
-import app.mimo.browser.ui.theme.LocalMimoDark
+import app.mimo.browser.ui.theme.LocalMimoDarkProgress
 import kotlinx.coroutines.launch
 
 enum class BrowserPanelMode { DOCK, MENU }
@@ -137,11 +137,13 @@ fun BrowserSurfaceHost(
     val dockGlass = !expanded && blurEnabled && pageGlass && !solidBackground
     val glassActive = menuGlass || dockGlass
     val showBackdrop = menuGlass && !pageBlurred && backdrop != null && screen != null
-    val dark = LocalMimoDark.current
+    val darkProgress = LocalMimoDarkProgress.current
+    fun mix(light: Float, dark: Float) = light + (dark - light) * darkProgress
     val surfaceColor = MaterialTheme.colorScheme.surfaceContainerHigh
-    val menuStartAlpha = when {
-        pageBlurred -> if (dark) 0.52f else 0.44f
-        else -> if (dark) 0.84f else 0.78f
+    val menuStartAlpha = if (pageBlurred) {
+        mix(0.44f, 0.52f)
+    } else {
+        mix(0.78f, 0.84f)
     }
     val menuTint = Brush.verticalGradient(
         listOf(
@@ -153,18 +155,10 @@ fun BrowserSurfaceHost(
     val dockTint = Brush.verticalGradient(
         listOf(
             surfaceColor.copy(
-                alpha = when {
-                    strongTint -> if (dark) 0.92f else 0.95f
-                    dark -> 0.48f
-                    else -> 0.52f
-                },
+                alpha = if (strongTint) mix(0.95f, 0.92f) else mix(0.52f, 0.48f),
             ),
             surfaceColor.copy(
-                alpha = when {
-                    strongTint -> if (dark) 0.95f else 0.97f
-                    dark -> 0.58f
-                    else -> 0.62f
-                },
+                alpha = if (strongTint) mix(0.97f, 0.95f) else mix(0.62f, 0.58f),
             ),
         ),
     )

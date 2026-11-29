@@ -120,6 +120,7 @@ fun MimoBrowserRoot(
         },
     )
     val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val ready by viewModel.ready.collectAsStateWithLifecycle()
     val systemDark = isSystemInDarkTheme()
     val dark = when (settings.themeMode) {
         ThemeMode.SYSTEM -> systemDark
@@ -133,6 +134,7 @@ fun MimoBrowserRoot(
         hapticsEnabled = true,
         designLanguage = settings.designLanguage,
         interfaceBlur = settings.interfaceBlur,
+        animateChanges = ready,
     ) {
         BrowserRootContent(
             viewModel = viewModel,

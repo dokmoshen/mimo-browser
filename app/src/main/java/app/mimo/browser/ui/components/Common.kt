@@ -73,41 +73,51 @@ import app.mimo.browser.ui.theme.LocalAmbientTint
 import app.mimo.browser.ui.theme.LocalDesignLanguage
 import app.mimo.browser.ui.theme.LocalInterfaceBlur
 import app.mimo.browser.ui.theme.LocalMimoDark
+import app.mimo.browser.ui.theme.LocalMimoDarkProgress
 import app.mimo.browser.ui.theme.Unbounded
 import app.mimo.browser.web.UrlKit
 
 @Composable
-fun backdropTopColor(): Color =
-    if (LocalMimoDark.current) Color(0xFF161A17) else Color(0xFFFDF8F0)
+fun backdropTopColor(): Color = animateColorAsState(
+    targetValue = if (LocalMimoDark.current) Color(0xFF161A17) else Color(0xFFFDF8F0),
+    animationSpec = tween(420, easing = FastOutSlowInEasing),
+    label = "backdropTop",
+).value
 
 @Composable
-fun backdropBottomColor(): Color =
-    if (LocalMimoDark.current) Color(0xFF0E110F) else Color(0xFFF4EEE3)
+fun backdropBottomColor(): Color = animateColorAsState(
+    targetValue = if (LocalMimoDark.current) Color(0xFF0E110F) else Color(0xFFF4EEE3),
+    animationSpec = tween(420, easing = FastOutSlowInEasing),
+    label = "backdropBottom",
+).value
 
 @Composable
 fun MimoBackdrop(
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit,
 ) {
-    val dark = LocalMimoDark.current
+    val darkProgress = LocalMimoDarkProgress.current
     val scheme = MaterialTheme.colorScheme
     val design = LocalDesignLanguage.current
     val blur = LocalInterfaceBlur.current
     val ambient = LocalAmbientTint.current
     val ambientLight = ambient?.luminance() ?: 0.5f
+    fun mix(light: Float, dark: Float) = light + (dark - light) * darkProgress
     val top = if (design == DesignLanguage.NOTHING) scheme.background else backdropTopColor()
     val bottom = if (design == DesignLanguage.NOTHING) scheme.background else backdropBottomColor()
-    val glowPrimary = scheme.primary.copy(alpha = if (dark) 0.16f else 0.10f)
-    val glowSecondary = scheme.secondary.copy(alpha = if (dark) 0.12f else 0.08f)
-    val glowTertiary = scheme.tertiary.copy(alpha = if (dark) 0.12f else 0.07f)
+    val glowPrimary = scheme.primary.copy(alpha = mix(0.10f, 0.16f))
+    val glowSecondary = scheme.secondary.copy(alpha = mix(0.08f, 0.12f))
+    val glowTertiary = scheme.tertiary.copy(alpha = mix(0.07f, 0.12f))
     Box(modifier = modifier.fillMaxSize()) {
         Canvas(Modifier.fillMaxSize()) {
             drawRect(Brush.verticalGradient(listOf(top, bottom)))
             if (design == DesignLanguage.NOTHING) {
                 val step = 26.dp.toPx()
                 val dot = scheme.onBackground.copy(
-                    alpha = if (dark) 0.085f + 0.035f * ambientLight
-                    else 0.055f + 0.040f * (1f - ambientLight),
+                    alpha = mix(
+                        0.055f + 0.040f * (1f - ambientLight),
+                        0.085f + 0.035f * ambientLight,
+                    ),
                 )
                 var x = step / 2f
                 while (x < size.width) {
@@ -158,7 +168,7 @@ fun MimoBackdrop(
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            scheme.primary.copy(alpha = if (dark) 0.22f else 0.14f),
+                            scheme.primary.copy(alpha = mix(0.14f, 0.22f)),
                             Color.Transparent,
                         ),
                         center = Offset(size.width * 0.12f, size.height * 0.12f),
@@ -170,7 +180,7 @@ fun MimoBackdrop(
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
-                            scheme.secondary.copy(alpha = if (dark) 0.16f else 0.10f),
+                            scheme.secondary.copy(alpha = mix(0.10f, 0.16f)),
                             Color.Transparent,
                         ),
                         center = Offset(size.width * 0.92f, size.height * 0.78f),
@@ -495,17 +505,33 @@ fun MimoChip(
         else MaterialTheme.colorScheme.onSurfaceVariant,
         label = "chipContent",
     )
+    val borderAlpha by animateFloatAsState(
+        targetValue = if (selected) 0f else 1f,
+        animationSpec = tween(240),
+        label = "chipBorder",
+    )
+    val selectionScale by animateFloatAsState(
+        targetValue = if (selected) 1.025f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMediumLow,
+        ),
+        label = "chipScale",
+    )
     Surface(
         onClick = {
             haptics.toggle(!selected)
             onClick()
         },
-        modifier = modifier,
+        modifier = modifier.graphicsLayer {
+            scaleX = selectionScale
+            scaleY = selectionScale
+        },
         shape = CircleShape,
         color = container,
-        border = if (selected) null else BorderStroke(
+        border = BorderStroke(
             1.dp,
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f * borderAlpha),
         ),
     ) {
         Row(
@@ -607,6 +633,16 @@ fun SiteBadge(
     val design = LocalDesignLanguage.current
     val palette = if (dark) DarkBadges else LightBadges
     val pair = palette[UrlKit.paletteIndex(url).mod(palette.size)]
+    val badgeBackground by animateColorAsState(
+        targetValue = pair.first,
+        animationSpec = tween(420, easing = FastOutSlowInEasing),
+        label = "badgeBackground",
+    )
+    val badgeContent by animateColorAsState(
+        targetValue = pair.second,
+        animationSpec = tween(420, easing = FastOutSlowInEasing),
+        label = "badgeContent",
+    )
     val shape = if (design == DesignLanguage.NOTHING) {
         RoundedCornerShape(6.dp)
     } else {
@@ -618,7 +654,7 @@ fun SiteBadge(
         color = if (design == DesignLanguage.NOTHING) {
             MaterialTheme.colorScheme.surfaceContainerHigh
         } else {
-            pair.first
+            badgeBackground
         },
     ) {
         Box(contentAlignment = Alignment.Center) {
@@ -640,7 +676,7 @@ fun SiteBadge(
                     color = if (design == DesignLanguage.NOTHING) {
                         MaterialTheme.colorScheme.onSurface
                     } else {
-                        pair.second
+                        badgeContent
                     },
                 )
             }

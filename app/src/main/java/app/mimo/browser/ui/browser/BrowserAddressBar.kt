@@ -62,7 +62,7 @@ import app.mimo.browser.ui.components.BrowserIcons
 import app.mimo.browser.ui.components.MimoIcons
 import app.mimo.browser.ui.components.pressScale
 import app.mimo.browser.ui.theme.LocalInterfaceBlur
-import app.mimo.browser.ui.theme.LocalMimoDark
+import app.mimo.browser.ui.theme.LocalMimoDarkProgress
 import app.mimo.browser.web.TabState
 
 @Composable
@@ -149,7 +149,9 @@ fun BrowserAddressBar(
         ) {
             Box(Modifier.fillMaxSize()) {
                 if (glass) {
-                    val dark = LocalMimoDark.current
+                    val darkProgress = LocalMimoDarkProgress.current
+                    fun mix(light: Float, dark: Float) =
+                        light + (dark - light) * darkProgress
                     val strong = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU
                     Box(
                         Modifier
@@ -159,20 +161,16 @@ fun BrowserAddressBar(
                                     listOf(
                                         surfaceColor.copy(
                                             alpha = if (strong) {
-                                                if (dark) 0.90f else 0.94f
-                                            } else if (dark) {
-                                                0.46f
+                                                mix(0.94f, 0.90f)
                                             } else {
-                                                0.52f
+                                                mix(0.52f, 0.46f)
                                             },
                                         ),
                                         surfaceColor.copy(
                                             alpha = if (strong) {
-                                                if (dark) 0.94f else 0.97f
-                                            } else if (dark) {
-                                                0.58f
+                                                mix(0.97f, 0.94f)
                                             } else {
-                                                0.64f
+                                                mix(0.64f, 0.58f)
                                             },
                                         ),
                                     ),

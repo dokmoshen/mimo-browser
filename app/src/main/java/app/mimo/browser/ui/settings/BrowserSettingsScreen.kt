@@ -1,5 +1,16 @@
 package app.mimo.browser.ui.settings
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,6 +48,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -469,27 +481,54 @@ private fun SearchEngineChip(
     modifier: Modifier = Modifier,
 ) {
     val haptics = LocalMimoHaptics.current
+    val container by animateColorAsState(
+        targetValue = if (selected) MaterialTheme.colorScheme.primary
+        else MaterialTheme.colorScheme.surfaceContainerHigh,
+        animationSpec = tween(320),
+        label = "engineContainer",
+    )
+    val content by animateColorAsState(
+        targetValue = if (selected) MaterialTheme.colorScheme.onPrimary
+        else MaterialTheme.colorScheme.onSurfaceVariant,
+        animationSpec = tween(320),
+        label = "engineContent",
+    )
+    val borderAlpha by animateFloatAsState(
+        targetValue = if (selected) 0f else 1f,
+        animationSpec = tween(240),
+        label = "engineBorder",
+    )
+    val selectionScale by animateFloatAsState(
+        targetValue = if (selected) 1.02f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMediumLow,
+        ),
+        label = "engineScale",
+    )
     Surface(
         onClick = {
             haptics.toggle(selected)
             onClick()
         },
-        modifier = modifier.height(42.dp),
+        modifier = modifier
+            .height(42.dp)
+            .graphicsLayer {
+                scaleX = selectionScale
+                scaleY = selectionScale
+            },
         shape = CircleShape,
-        color = if (selected) MaterialTheme.colorScheme.primary
-        else MaterialTheme.colorScheme.surfaceContainerHigh,
-        contentColor = if (selected) MaterialTheme.colorScheme.onPrimary
-        else MaterialTheme.colorScheme.onSurfaceVariant,
-        border = if (selected) null else BorderStroke(
+        color = container,
+        contentColor = content,
+        border = BorderStroke(
             1.dp,
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f * borderAlpha),
         ),
     ) {
         Box(contentAlignment = Alignment.Center) {
             Text(
                 engine.displayName,
                 style = MaterialTheme.typography.labelLarge,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                 maxLines = 1,
             )
         }
@@ -609,20 +648,45 @@ private fun DesignCard(
     modifier: Modifier = Modifier,
 ) {
     val haptics = LocalMimoHaptics.current
+    val container by animateColorAsState(
+        targetValue = if (selected) MaterialTheme.colorScheme.primaryContainer
+        else MaterialTheme.colorScheme.surfaceContainerLow,
+        animationSpec = tween(320),
+        label = "designContainer",
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (selected) MaterialTheme.colorScheme.primary
+        else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+        animationSpec = tween(320),
+        label = "designBorder",
+    )
+    val borderWidth by animateDpAsState(
+        targetValue = if (selected) 1.6.dp else 1.dp,
+        animationSpec = tween(260),
+        label = "designBorderWidth",
+    )
+    val selectionScale by animateFloatAsState(
+        targetValue = if (selected) 1.015f else 1f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMediumLow,
+        ),
+        label = "designScale",
+    )
     Surface(
         onClick = {
             haptics.toggle(selected)
             onClick()
         },
-        modifier = modifier.height(112.dp),
+        modifier = modifier
+            .height(112.dp)
+            .graphicsLayer {
+                scaleX = selectionScale
+                scaleY = selectionScale
+            },
         shape = RoundedCornerShape(24.dp),
-        color = if (selected) MaterialTheme.colorScheme.primaryContainer
-        else MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(
-            if (selected) 1.6.dp else 1.dp,
-            if (selected) MaterialTheme.colorScheme.primary
-            else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
-        ),
+        color = container,
+        border = BorderStroke(borderWidth, borderColor),
     ) {
         Column(
             modifier = Modifier.padding(12.dp),
@@ -649,7 +713,20 @@ private fun DesignCard(
                     }
                 }
                 Spacer(Modifier.weight(1f))
-                if (selected) {
+                AnimatedVisibility(
+                    visible = selected,
+                    enter = fadeIn(tween(180)) + scaleIn(
+                        initialScale = 0.6f,
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioMediumBouncy,
+                            stiffness = Spring.StiffnessMedium,
+                        ),
+                    ),
+                    exit = fadeOut(tween(120)) + scaleOut(
+                        targetScale = 0.6f,
+                        animationSpec = tween(120),
+                    ),
+                ) {
                     Icon(
                         MimoIcons.CheckCircle,
                         contentDescription = null,
