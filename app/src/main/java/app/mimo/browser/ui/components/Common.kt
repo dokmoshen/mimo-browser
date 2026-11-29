@@ -77,6 +77,7 @@ import app.mimo.browser.ui.theme.LocalDesignProgress
 import app.mimo.browser.ui.theme.LocalInterfaceBlur
 import app.mimo.browser.ui.theme.LocalMimoDark
 import app.mimo.browser.ui.theme.LocalMimoDarkProgress
+import app.mimo.browser.ui.theme.LocalMimoTextAlpha
 import app.mimo.browser.ui.theme.Unbounded
 import app.mimo.browser.web.UrlKit
 
@@ -111,66 +112,64 @@ fun MimoBackdrop(
     val glowPrimary = scheme.primary.copy(alpha = mix(0.10f, 0.16f))
     val glowSecondary = scheme.secondary.copy(alpha = mix(0.08f, 0.12f))
     val glowTertiary = scheme.tertiary.copy(alpha = mix(0.07f, 0.12f))
+    val dotColor = (if (LocalMimoDark.current) Color.White else Color.Black).copy(
+        alpha = mix(
+            0.055f + 0.040f * (1f - ambientLight),
+            0.085f + 0.035f * ambientLight,
+        ),
+    )
     Box(modifier = modifier.fillMaxSize()) {
         Canvas(Modifier.fillMaxSize()) {
             drawRect(Brush.verticalGradient(listOf(top, bottom)))
-            if (designProgress > 0.01f) {
-                val step = 26.dp.toPx()
-                val dot = scheme.onBackground.copy(
-                    alpha = mix(
-                        0.055f + 0.040f * (1f - ambientLight),
-                        0.085f + 0.035f * ambientLight,
-                    ) * designProgress,
-                )
-                var x = step / 2f
-                while (x < size.width) {
-                    var y = step / 2f
-                    while (y < size.height) {
-                        drawCircle(dot, radius = 1.1.dp.toPx(), center = Offset(x, y))
-                        y += step
-                    }
-                    x += step
+        }
+        Canvas(
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer { alpha = designProgress },
+        ) {
+            val step = 26.dp.toPx()
+            var x = step / 2f
+            while (x < size.width) {
+                var y = step / 2f
+                while (y < size.height) {
+                    drawCircle(dotColor, radius = 1.1.dp.toPx(), center = Offset(x, y))
+                    y += step
                 }
+                x += step
             }
-            if (designProgress < 0.99f) {
-                val expressiveFade = 1f - designProgress
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            glowPrimary.copy(alpha = glowPrimary.alpha * expressiveFade),
-                            Color.Transparent,
-                        ),
-                        center = Offset(size.width * 0.08f, size.height * 0.04f),
-                        radius = size.width * 0.95f,
-                    ),
-                    radius = size.width * 0.95f,
+        }
+        Canvas(
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer { alpha = 1f - designProgress },
+        ) {
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(glowPrimary, Color.Transparent),
                     center = Offset(size.width * 0.08f, size.height * 0.04f),
-                )
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            glowSecondary.copy(alpha = glowSecondary.alpha * expressiveFade),
-                            Color.Transparent,
-                        ),
-                        center = Offset(size.width * 0.96f, size.height * 0.18f),
-                        radius = size.width * 0.75f,
-                    ),
-                    radius = size.width * 0.75f,
+                    radius = size.width * 0.95f,
+                ),
+                radius = size.width * 0.95f,
+                center = Offset(size.width * 0.08f, size.height * 0.04f),
+            )
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(glowSecondary, Color.Transparent),
                     center = Offset(size.width * 0.96f, size.height * 0.18f),
-                )
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            glowTertiary.copy(alpha = glowTertiary.alpha * expressiveFade),
-                            Color.Transparent,
-                        ),
-                        center = Offset(size.width * 0.16f, size.height * 0.92f),
-                        radius = size.width * 0.85f,
-                    ),
-                    radius = size.width * 0.85f,
+                    radius = size.width * 0.75f,
+                ),
+                radius = size.width * 0.75f,
+                center = Offset(size.width * 0.96f, size.height * 0.18f),
+            )
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(glowTertiary, Color.Transparent),
                     center = Offset(size.width * 0.16f, size.height * 0.92f),
-                )
-            }
+                    radius = size.width * 0.85f,
+                ),
+                radius = size.width * 0.85f,
+                center = Offset(size.width * 0.16f, size.height * 0.92f),
+            )
         }
         if (blur) {
             Canvas(
@@ -205,7 +204,11 @@ fun MimoBackdrop(
                 )
             }
         }
-        PaperGrain(Modifier.fillMaxSize())
+        PaperGrain(
+            Modifier
+                .fillMaxSize()
+                .graphicsLayer { alpha = 1f - designProgress },
+        )
         content()
     }
 }
@@ -509,6 +512,7 @@ fun MimoChip(
     leadingIcon: ImageVector? = null,
 ) {
     val haptics = LocalMimoHaptics.current
+    val textAlpha = LocalMimoTextAlpha.current
     val container by animateColorAsState(
         if (selected) MaterialTheme.colorScheme.primary
         else MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -519,6 +523,7 @@ fun MimoChip(
         else MaterialTheme.colorScheme.onSurfaceVariant,
         label = "chipContent",
     )
+    val chipContent = content.copy(alpha = content.alpha * textAlpha)
     val borderAlpha by animateFloatAsState(
         targetValue = if (selected) 0f else 1f,
         animationSpec = tween(240),
@@ -554,9 +559,9 @@ fun MimoChip(
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             if (leadingIcon != null) {
-                Icon(leadingIcon, contentDescription = null, tint = content, modifier = Modifier.size(16.dp))
+                Icon(leadingIcon, contentDescription = null, tint = chipContent, modifier = Modifier.size(16.dp))
             }
-            Text(label, style = MaterialTheme.typography.labelLarge, color = content, maxLines = 1)
+            Text(label, style = MaterialTheme.typography.labelLarge, color = chipContent, maxLines = 1)
         }
     }
 }
@@ -646,6 +651,7 @@ fun SiteBadge(
     val dark = LocalMimoDark.current
     val design = LocalDesignLanguage.current
     val designProgress = LocalDesignProgress.current
+    val textAlpha = LocalMimoTextAlpha.current
     val scheme = MaterialTheme.colorScheme
     val palette = if (dark) DarkBadges else LightBadges
     val pair = palette[UrlKit.paletteIndex(url).mod(palette.size)]
@@ -693,7 +699,7 @@ fun SiteBadge(
                     fontFamily = if (designProgress < 0.5f) Unbounded else FontFamily.Monospace,
                     fontWeight = FontWeight.Bold,
                     fontSize = (size.value * 0.38f).sp,
-                    color = badgeContent,
+                    color = badgeContent.copy(alpha = badgeContent.alpha * textAlpha),
                 )
             }
         }

@@ -75,6 +75,7 @@ import app.mimo.browser.ui.components.MimoScreenHeader
 import app.mimo.browser.ui.components.SectionHeader
 import app.mimo.browser.ui.components.pressScale
 import app.mimo.browser.ui.displayName
+import app.mimo.browser.ui.theme.LocalMimoTextAlpha
 import app.mimo.browser.ui.util.pluralRu
 import app.mimo.browser.data.HistoryEntity
 import app.mimo.browser.update.UpdateChecker
@@ -492,6 +493,7 @@ private fun SearchEngineChip(
     modifier: Modifier = Modifier,
 ) {
     val haptics = LocalMimoHaptics.current
+    val textAlpha = LocalMimoTextAlpha.current
     val container by animateColorAsState(
         targetValue = if (selected) MaterialTheme.colorScheme.primary
         else MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -530,7 +532,7 @@ private fun SearchEngineChip(
             },
         shape = CircleShape,
         color = container,
-        contentColor = content,
+        contentColor = content.copy(alpha = content.alpha * textAlpha),
         border = BorderStroke(
             1.dp,
             MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f * borderAlpha),

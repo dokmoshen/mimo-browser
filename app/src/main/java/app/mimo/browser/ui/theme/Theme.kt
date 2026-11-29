@@ -33,10 +33,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import app.mimo.browser.preferences.DesignLanguage
 import app.mimo.browser.ui.LocalMimoHaptics
@@ -52,6 +50,7 @@ val LocalMimoDark = staticCompositionLocalOf { false }
 val LocalMimoDarkProgress = staticCompositionLocalOf { 0f }
 val LocalDesignLanguage = staticCompositionLocalOf { DesignLanguage.EXPRESSIVE }
 val LocalDesignProgress = staticCompositionLocalOf { 0f }
+val LocalMimoTextAlpha = staticCompositionLocalOf { 1f }
 val LocalInterfaceBlur = staticCompositionLocalOf { true }
 
 /** The dominant tint of the visible content, used for ambient background light. */
@@ -145,45 +144,6 @@ private fun animatedColorScheme(target: ColorScheme): ColorScheme = target.copy(
     onTertiaryFixedVariant = animatedColor(target.onTertiaryFixedVariant, "onTertiaryFixedVariant"),
 )
 
-private fun lerpTextStyle(
-    from: TextStyle,
-    to: TextStyle,
-    progress: Float,
-): TextStyle {
-    val fraction = progress.coerceIn(0f, 1f)
-    fun lerpUnit(start: androidx.compose.ui.unit.TextUnit, end: androidx.compose.ui.unit.TextUnit) =
-        (start.value + (end.value - start.value) * fraction).sp
-    return from.copy(
-        fontFamily = to.fontFamily,
-        fontWeight = to.fontWeight,
-        fontSize = lerpUnit(from.fontSize, to.fontSize),
-        lineHeight = lerpUnit(from.lineHeight, to.lineHeight),
-        letterSpacing = lerpUnit(from.letterSpacing, to.letterSpacing),
-    )
-}
-
-private fun lerpTypography(
-    from: Typography,
-    to: Typography,
-    progress: Float,
-): Typography = from.copy(
-    displayLarge = lerpTextStyle(from.displayLarge, to.displayLarge, progress),
-    displayMedium = lerpTextStyle(from.displayMedium, to.displayMedium, progress),
-    displaySmall = lerpTextStyle(from.displaySmall, to.displaySmall, progress),
-    headlineLarge = lerpTextStyle(from.headlineLarge, to.headlineLarge, progress),
-    headlineMedium = lerpTextStyle(from.headlineMedium, to.headlineMedium, progress),
-    headlineSmall = lerpTextStyle(from.headlineSmall, to.headlineSmall, progress),
-    titleLarge = lerpTextStyle(from.titleLarge, to.titleLarge, progress),
-    titleMedium = lerpTextStyle(from.titleMedium, to.titleMedium, progress),
-    titleSmall = lerpTextStyle(from.titleSmall, to.titleSmall, progress),
-    bodyLarge = lerpTextStyle(from.bodyLarge, to.bodyLarge, progress),
-    bodyMedium = lerpTextStyle(from.bodyMedium, to.bodyMedium, progress),
-    bodySmall = lerpTextStyle(from.bodySmall, to.bodySmall, progress),
-    labelLarge = lerpTextStyle(from.labelLarge, to.labelLarge, progress),
-    labelMedium = lerpTextStyle(from.labelMedium, to.labelMedium, progress),
-    labelSmall = lerpTextStyle(from.labelSmall, to.labelSmall, progress),
-)
-
 @Composable
 fun MimoTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -210,11 +170,8 @@ fun MimoTheme(
             }
         }
     }
-    var previousDesign by remember { mutableStateOf(designLanguage) }
-    var previousTypography by remember {
-        mutableStateOf(if (designLanguage == DesignLanguage.NOTHING) NothingTypography else MimoTypography)
-    }
-    val typographyProgress = remember { Animatable(1f) }
+    var appliedDesign by remember { mutableStateOf(designLanguage) }
+    val textFade = remember { Animatable(1f) }
 
     val designProgress = if (animateChanges) {
         val animated by animateFloatAsState(
@@ -227,32 +184,24 @@ fun MimoTheme(
         if (designLanguage == DesignLanguage.NOTHING) 1f else 0f
     }
 
-    val targetTypography = if (designLanguage == DesignLanguage.NOTHING) {
-        NothingTypography
-    } else {
-        MimoTypography
-    }
-    val typographyInFlight = animateChanges && designLanguage != previousDesign
-    val typography = when {
-        !typographyInFlight && typographyProgress.value >= 1f -> targetTypography
-        typographyInFlight -> previousTypography
-        else -> lerpTypography(previousTypography, targetTypography, typographyProgress.value)
-    }
     LaunchedEffect(designLanguage, animateChanges) {
         if (!animateChanges) {
-            previousDesign = designLanguage
-            previousTypography = targetTypography
-            typographyProgress.snapTo(1f)
+            appliedDesign = designLanguage
+            textFade.snapTo(1f)
             return@LaunchedEffect
         }
-        if (designLanguage == previousDesign) return@LaunchedEffect
-        previousDesign = designLanguage
-        typographyProgress.snapTo(0f)
-        typographyProgress.animateTo(
-            targetValue = 1f,
-            animationSpec = tween(ThemeAnimationMillis, easing = FastOutSlowInEasing),
+        if (designLanguage == appliedDesign && textFade.value >= 1f) {
+            return@LaunchedEffect
+        }
+        textFade.animateTo(
+            targetValue = 0f,
+            animationSpec = tween(100, easing = FastOutSlowInEasing),
         )
-        previousTypography = targetTypography
+        appliedDesign = designLanguage
+        textFade.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(180, easing = FastOutSlowInEasing),
+        )
     }
 
     val darkProgress = if (animateChanges) {
@@ -274,9 +223,33 @@ fun MimoTheme(
         else -> MimoLightColorScheme
     }
     val baseScheme = if (interfaceBlur) targetScheme.glassSurfaces() else targetScheme
-    val colorScheme = if (animateChanges) animatedColorScheme(baseScheme) else baseScheme
-    val shapes = if (designLanguage == DesignLanguage.NOTHING) NothingShapes else MimoShapes
-    val motion = if (designLanguage == DesignLanguage.NOTHING) {
+    val animatedScheme = if (animateChanges) animatedColorScheme(baseScheme) else baseScheme
+    val foregroundAlpha = textFade.value
+    fun foreground(color: Color): Color =
+        color.copy(alpha = color.alpha * foregroundAlpha)
+    val colorScheme = animatedScheme.copy(
+        onPrimary = foreground(animatedScheme.onPrimary),
+        onPrimaryContainer = foreground(animatedScheme.onPrimaryContainer),
+        onSecondary = foreground(animatedScheme.onSecondary),
+        onSecondaryContainer = foreground(animatedScheme.onSecondaryContainer),
+        onTertiary = foreground(animatedScheme.onTertiary),
+        onTertiaryContainer = foreground(animatedScheme.onTertiaryContainer),
+        onBackground = foreground(animatedScheme.onBackground),
+        onSurface = foreground(animatedScheme.onSurface),
+        onSurfaceVariant = foreground(animatedScheme.onSurfaceVariant),
+        inverseOnSurface = foreground(animatedScheme.inverseOnSurface),
+        onError = foreground(animatedScheme.onError),
+        onErrorContainer = foreground(animatedScheme.onErrorContainer),
+        onPrimaryFixed = foreground(animatedScheme.onPrimaryFixed),
+        onPrimaryFixedVariant = foreground(animatedScheme.onPrimaryFixedVariant),
+        onSecondaryFixed = foreground(animatedScheme.onSecondaryFixed),
+        onSecondaryFixedVariant = foreground(animatedScheme.onSecondaryFixedVariant),
+        onTertiaryFixed = foreground(animatedScheme.onTertiaryFixed),
+        onTertiaryFixedVariant = foreground(animatedScheme.onTertiaryFixedVariant),
+    )
+    val typography = if (appliedDesign == DesignLanguage.NOTHING) NothingTypography else MimoTypography
+    val shapes = if (appliedDesign == DesignLanguage.NOTHING) NothingShapes else MimoShapes
+    val motion = if (appliedDesign == DesignLanguage.NOTHING) {
         MotionScheme.standard()
     } else {
         MotionScheme.expressive()
@@ -295,15 +268,16 @@ fun MimoTheme(
         LocalMimoDark provides darkTheme,
         LocalMimoDarkProgress provides darkProgress,
         LocalDesignProgress provides designProgress,
+        LocalMimoTextAlpha provides textFade.value,
         LocalMimoHaptics provides haptics,
         LocalDesignLanguage provides designLanguage,
         LocalInterfaceBlur provides interfaceBlur,
-        LocalMimoIcons provides if (designLanguage == DesignLanguage.NOTHING) {
+        LocalMimoIcons provides if (appliedDesign == DesignLanguage.NOTHING) {
             TechnicalMimoIcons
         } else {
             SoftMimoIcons
         },
-        LocalBrowserIcons provides if (designLanguage == DesignLanguage.NOTHING) {
+        LocalBrowserIcons provides if (appliedDesign == DesignLanguage.NOTHING) {
             TechnicalBrowserIcons
         } else {
             SoftBrowserIcons
