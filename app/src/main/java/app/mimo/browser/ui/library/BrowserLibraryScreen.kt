@@ -61,6 +61,8 @@ import app.mimo.browser.ui.components.BrowserIllustration
 import app.mimo.browser.ui.components.BrowserIcons
 import app.mimo.browser.ui.components.MimoBackdrop
 import app.mimo.browser.ui.components.MimoIcons
+import app.mimo.browser.ui.components.MimoScreenHeader
+import app.mimo.browser.ui.components.MimoSectionLabel
 import app.mimo.browser.ui.components.SiteBadge
 import app.mimo.browser.ui.components.pressScale
 import app.mimo.browser.ui.util.dateGroupLabel
@@ -120,38 +122,18 @@ fun BrowserLibraryScreen(
                 .statusBarsPadding()
                 .navigationBarsPadding(),
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            MimoScreenHeader(
+                title = "Библиотека",
+                subtitle = "закладки и файлы",
+                onBack = onBack,
             ) {
-                IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
-                    Icon(
-                        MimoIcons.ArrowBack,
-                        contentDescription = "Назад",
-                        tint = MaterialTheme.colorScheme.onSurface,
-                    )
-                }
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        "Библиотека",
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                        "закладки и файлы",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
                 if (hasItems) {
-                    IconButton(onClick = { confirmClear = true }, modifier = Modifier.size(46.dp)) {
+                    IconButton(onClick = { confirmClear = true }, modifier = Modifier.size(44.dp)) {
                         Icon(
                             MimoIcons.DeleteSweep,
                             contentDescription = "Очистить",
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(21.dp),
+                            modifier = Modifier.size(20.dp),
                         )
                     }
                 }
@@ -501,15 +483,14 @@ private fun HistoryContent(
     }
     LazyColumn(
         contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 28.dp),
-        verticalArrangement = Arrangement.spacedBy(7.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         sections.forEach { (label, entries) ->
             item(key = "section-$label") {
-                Text(
-                    label,
-                    style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.2.sp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = 6.dp, top = 8.dp, bottom = 4.dp),
+                MimoSectionLabel(
+                    text = label,
+                    uppercase = false,
+                    modifier = Modifier.padding(start = 4.dp, top = 10.dp, bottom = 4.dp),
                 )
             }
             items(entries, key = { "h-${it.id}" }) { entry ->
@@ -613,7 +594,7 @@ private fun LibraryPageRow(
         ),
     ) {
         Row(
-            modifier = Modifier.padding(start = 10.dp, top = 9.dp, bottom = 9.dp, end = 4.dp),
+            modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             SiteBadge(url = url, size = 40.dp)
@@ -626,6 +607,7 @@ private fun LibraryPageRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                Spacer(Modifier.height(2.dp))
                 Text(
                     subtitle,
                     style = MaterialTheme.typography.labelSmall,
@@ -663,7 +645,7 @@ private fun DownloadRow(
         ),
     ) {
         Row(
-            modifier = Modifier.padding(start = 10.dp, top = 9.dp, bottom = 9.dp, end = 4.dp),
+            modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Surface(
@@ -697,6 +679,7 @@ private fun DownloadRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+                Spacer(Modifier.height(2.dp))
                 Text(
                     buildString {
                         append(

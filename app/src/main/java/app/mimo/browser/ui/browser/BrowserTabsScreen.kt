@@ -53,6 +53,7 @@ import app.mimo.browser.ui.components.BrowserIcons
 import app.mimo.browser.ui.components.MimoIcons
 import app.mimo.browser.ui.components.MimoBackdrop
 import app.mimo.browser.ui.components.MimoLogo
+import app.mimo.browser.ui.components.MimoScreenHeader
 import app.mimo.browser.ui.components.SiteBadge
 import app.mimo.browser.ui.components.pressScale
 import app.mimo.browser.ui.components.staggeredReveal
@@ -78,31 +79,12 @@ fun BrowserTabsScreen(
                 .fillMaxSize()
                 .statusBarsPadding(),
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            MimoScreenHeader(
+                title = "Вкладки",
+                subtitle = pluralTabs(tabs.size),
+                onBack = onDismiss,
+                backContentDescription = "Закрыть",
             ) {
-                IconButton(onClick = onDismiss, modifier = Modifier.size(48.dp)) {
-                    Icon(
-                        MimoIcons.ArrowBack,
-                        contentDescription = "Закрыть",
-                        tint = MaterialTheme.colorScheme.onSurface,
-                    )
-                }
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        "Вкладки",
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                        pluralTabs(tabs.size),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
                 IconButton(onClick = onNewPrivateTab, modifier = Modifier.size(44.dp)) {
                     Icon(
                         MimoIcons.VisibilityOff,
@@ -283,7 +265,7 @@ private fun TabCard(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(10.dp),
+                    .padding(16.dp),
             ) {
                 Row(verticalAlignment = Alignment.Top) {
                     TabBadge(tab)
@@ -312,7 +294,7 @@ private fun TabCard(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                Spacer(Modifier.height(3.dp))
+                Spacer(Modifier.height(2.dp))
                 Text(
                     text = buildString {
                         if (tab.isPrivate) append("инкогнито · ")

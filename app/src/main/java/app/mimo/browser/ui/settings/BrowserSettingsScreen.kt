@@ -56,6 +56,7 @@ import app.mimo.browser.ui.components.MimoBackdrop
 import app.mimo.browser.ui.components.MimoChip
 import app.mimo.browser.ui.components.MimoIcons
 import app.mimo.browser.ui.components.MimoLogo
+import app.mimo.browser.ui.components.MimoScreenHeader
 import app.mimo.browser.ui.components.SectionHeader
 import app.mimo.browser.ui.components.pressScale
 import app.mimo.browser.ui.displayName
@@ -232,32 +233,11 @@ fun BrowserSettingsScreen(
                 .statusBarsPadding()
                 .navigationBarsPadding(),
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
-                    Icon(
-                        MimoIcons.ArrowBack,
-                        contentDescription = "Назад",
-                        tint = MaterialTheme.colorScheme.onSurface,
-                    )
-                }
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        "Настройки",
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                        "тёплый браузер — ваши правила",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
+            MimoScreenHeader(
+                title = "Настройки",
+                subtitle = "тёплый браузер — ваши правила",
+                onBack = onBack,
+            )
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -470,7 +450,7 @@ private fun SettingsCard(content: @Composable () -> Unit) {
             MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
         ),
     ) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             content()
         }
     }
@@ -543,9 +523,10 @@ private fun SettingSwitchRow(
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface,
             )
+            Spacer(Modifier.height(2.dp))
             Text(
                 subtitle,
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
             )
@@ -602,9 +583,10 @@ private fun SettingActionRow(
                     style = MaterialTheme.typography.titleSmall,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
+                Spacer(Modifier.height(2.dp))
                 Text(
                     subtitle,
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -684,7 +666,7 @@ private fun DesignCard(
             )
             Text(
                 subtitle,
-                style = MaterialTheme.typography.labelSmall,
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 3,
             )

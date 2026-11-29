@@ -41,6 +41,8 @@ import app.mimo.browser.data.HistoryEntity
 import app.mimo.browser.ui.LocalMimoHaptics
 import app.mimo.browser.ui.components.MimoBackdrop
 import app.mimo.browser.ui.components.MimoIcons
+import app.mimo.browser.ui.components.MimoScreenHeader
+import app.mimo.browser.ui.components.MimoSectionLabel
 import app.mimo.browser.ui.components.SiteBadge
 import app.mimo.browser.ui.components.pressScale
 import app.mimo.browser.ui.util.dateGroupLabel
@@ -69,48 +71,28 @@ fun HistorySettingsScreen(
                 .statusBarsPadding()
                 .navigationBarsPadding(),
         ) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
+            MimoScreenHeader(
+                title = "История",
+                subtitle = if (history.isEmpty()) {
+                    "пусто"
+                } else {
+                    "${history.size} ${pluralRu(history.size, "посещение", "посещения", "посещений")}"
+                },
+                onBack = onBack,
             ) {
-                IconButton(onClick = onBack, modifier = Modifier.size(48.dp)) {
-                    Icon(
-                        MimoIcons.ArrowBack,
-                        contentDescription = "Назад",
-                        tint = MaterialTheme.colorScheme.onSurface,
-                    )
-                }
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        "История",
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                        if (history.isEmpty()) {
-                            "пусто"
-                        } else {
-                            "${history.size} ${pluralRu(history.size, "посещение", "посещения", "посещений")}"
-                        },
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
                 if (history.isNotEmpty()) {
                     IconButton(
                         onClick = {
                             haptics.tap()
                             confirmClear = true
                         },
-                        modifier = Modifier.size(46.dp),
+                        modifier = Modifier.size(44.dp),
                     ) {
                         Icon(
                             MimoIcons.DeleteSweep,
                             contentDescription = "Очистить историю",
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(21.dp),
+                            modifier = Modifier.size(20.dp),
                         )
                     }
                 }
@@ -141,15 +123,14 @@ fun HistorySettingsScreen(
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(7.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     groups.forEach { (label, entries) ->
                         item(key = "section-$label") {
-                            Text(
-                                label,
-                                style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.2.sp),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(start = 6.dp, top = 8.dp, bottom = 4.dp),
+                            MimoSectionLabel(
+                                text = label,
+                                uppercase = false,
+                                modifier = Modifier.padding(start = 4.dp, top = 10.dp, bottom = 4.dp),
                             )
                         }
                         items(entries, key = { "h-${it.id}" }) { entry ->

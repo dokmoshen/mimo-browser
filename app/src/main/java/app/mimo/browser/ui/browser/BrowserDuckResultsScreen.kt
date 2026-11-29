@@ -219,7 +219,7 @@ private fun ResultsHeader(
                     haptics.tap()
                     onEditQuery()
                 }
-                .padding(start = 8.dp, end = 4.dp, top = 8.dp, bottom = 4.dp),
+                .padding(start = 4.dp, end = 4.dp, top = 8.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
@@ -233,7 +233,7 @@ private fun ResultsHeader(
                 Spacer(Modifier.height(2.dp))
                 Text(
                     summaryLabel(state),
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -309,13 +309,14 @@ private fun ErrorBody(
     ) {
         Text(
             "Не удалось получить выдачу",
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(8.dp))
         Text(
             "DuckDuckGo не ответил. Можно повторить или открыть его страницу.",
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
@@ -367,13 +368,14 @@ private fun EmptyBody(
     ) {
         Text(
             "Ничего не найдено",
-            style = MaterialTheme.typography.titleMedium,
+            style = MaterialTheme.typography.headlineSmall,
             color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
         )
-        Spacer(Modifier.height(6.dp))
+        Spacer(Modifier.height(8.dp))
         Text(
             "По запросу «$query» DuckDuckGo ничего не вернул.",
-            style = MaterialTheme.typography.bodySmall,
+            style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
@@ -477,10 +479,10 @@ private fun DuckResultCard(
             MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
         ),
     ) {
-        Column(Modifier.padding(horizontal = 13.dp, vertical = 12.dp)) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                SiteBadge(url = result.url, size = 32.dp)
-                Spacer(Modifier.width(10.dp))
+                SiteBadge(url = result.url, size = 40.dp)
+                Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
                         result.title,
@@ -501,7 +503,7 @@ private fun DuckResultCard(
                 }
                 Spacer(Modifier.width(8.dp))
                 Surface(
-                    modifier = Modifier.size(32.dp),
+                    modifier = Modifier.size(36.dp),
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.secondaryContainer,
                     contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -510,7 +512,7 @@ private fun DuckResultCard(
                         Icon(
                             BrowserIcons.ArrowForward,
                             contentDescription = null,
-                            modifier = Modifier.size(15.dp),
+                            modifier = Modifier.size(16.dp),
                         )
                     }
                 }
@@ -659,7 +661,7 @@ private fun FooterAction(
         },
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (icon != null) {

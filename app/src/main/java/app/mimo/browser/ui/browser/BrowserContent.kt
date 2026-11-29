@@ -560,7 +560,7 @@ private fun PageErrorOverlay(
             Spacer(Modifier.height(4.dp))
             Text(
                 "Проверьте соединение и попробуйте ещё раз.",
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
@@ -578,7 +578,7 @@ private fun PageErrorOverlay(
                     Text(
                         "Повторить",
                         style = MaterialTheme.typography.labelLarge,
-                        modifier = Modifier.padding(horizontal = 22.dp, vertical = 12.dp),
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
                     )
                 }
                 Spacer(Modifier.width(10.dp))
@@ -598,7 +598,7 @@ private fun PageErrorOverlay(
                     Text(
                         "Домой",
                         style = MaterialTheme.typography.labelLarge,
-                        modifier = Modifier.padding(horizontal = 22.dp, vertical = 12.dp),
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
                     )
                 }
             }

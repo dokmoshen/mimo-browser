@@ -81,6 +81,7 @@ import app.mimo.browser.ui.components.BrowserIllustration
 import app.mimo.browser.ui.components.MimoBackdrop
 import app.mimo.browser.ui.components.MimoChip
 import app.mimo.browser.ui.components.MimoIcons
+import app.mimo.browser.ui.components.MimoSectionLabel
 import app.mimo.browser.ui.components.SiteBadge
 import app.mimo.browser.web.UrlKit
 import kotlinx.coroutines.launch
@@ -478,10 +479,9 @@ private fun OmniboxSuggestions(
                     .fillMaxWidth()
                     .padding(horizontal = 20.dp),
             ) {
-                Text(
-                    "Быстрый старт",
-                    style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.4.sp),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                MimoSectionLabel(
+                    text = "Быстрый старт",
+                    uppercase = false,
                 )
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -547,11 +547,10 @@ private fun OmniboxSuggestions(
             } else {
                 if (query.isBlank()) {
                     item {
-                        Text(
-                            "Недавнее и закладки",
-                            style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 1.2.sp),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(start = 8.dp, top = 2.dp, bottom = 6.dp),
+                        MimoSectionLabel(
+                            text = "Недавнее и закладки",
+                            uppercase = false,
+                            modifier = Modifier.padding(start = 4.dp, top = 4.dp, bottom = 6.dp),
                         )
                     }
                 }
