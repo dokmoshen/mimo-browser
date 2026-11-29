@@ -57,6 +57,7 @@ import kotlinx.coroutines.launch
 fun BrowserHomeScreen(
     onOpenOmnibox: () -> Unit,
     omniboxOpen: Boolean,
+    omniboxReturnHome: Boolean,
     tabCount: Int,
     isPrivate: Boolean,
     onTabs: () -> Unit,
@@ -84,18 +85,17 @@ fun BrowserHomeScreen(
         }
     }
 
-    LaunchedEffect(omniboxOpen) {
-        if (!omniboxOpen && flight.value > 0f) {
-            flightJob?.cancel()
-            flightJob = null
-            flight.animateTo(
-                targetValue = 0f,
-                animationSpec = tween(
-                    durationMillis = 320,
-                    easing = FastOutSlowInEasing,
-                ),
-            )
-        }
+    LaunchedEffect(omniboxOpen, omniboxReturnHome) {
+        if (omniboxOpen || !omniboxReturnHome || flight.value == 0f) return@LaunchedEffect
+        flightJob?.cancel()
+        flightJob = null
+        flight.animateTo(
+            targetValue = 0f,
+            animationSpec = tween(
+                durationMillis = 320,
+                easing = FastOutSlowInEasing,
+            ),
+        )
     }
 
     MimoBackdrop {

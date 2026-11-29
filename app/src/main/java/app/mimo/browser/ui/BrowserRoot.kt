@@ -166,6 +166,7 @@ private fun BrowserRootContent(
     val libraryTab by viewModel.libraryTab.collectAsStateWithLifecycle()
     val libraryQuery by viewModel.libraryQuery.collectAsStateWithLifecycle()
     val omniboxOpen by viewModel.omniboxOpen.collectAsStateWithLifecycle()
+    val omniboxReturnHome by viewModel.omniboxReturnHome.collectAsStateWithLifecycle()
     val tabsOpen by viewModel.tabsOpen.collectAsStateWithLifecycle()
     val menuOpen by viewModel.menuOpen.collectAsStateWithLifecycle()
     val omniboxQuery by viewModel.omniboxQuery.collectAsStateWithLifecycle()
@@ -330,7 +331,7 @@ private fun BrowserRootContent(
         when {
             fullscreen != null -> viewModel.exitFullscreen()
             jsDialog != null -> viewModel.dismissJsDialog()
-            omniboxOpen -> viewModel.closeOmnibox()
+            omniboxOpen -> viewModel.closeOmnibox(returnHome = true)
             tabsOpen -> viewModel.tabsOpen.value = false
             menuOpen -> viewModel.menuOpen.value = false
             destination != Destination.Browser -> viewModel.backToBrowser()
@@ -363,6 +364,7 @@ private fun BrowserRootContent(
             state = activeState,
             bookmarked = bookmarked,
             omniboxOpen = omniboxOpen,
+            omniboxReturnHome = omniboxReturnHome,
             nativeSearch = nativeSearch,
             tabCount = tabs.size,
             onOpenOmnibox = { viewModel.openOmnibox() },
@@ -569,7 +571,7 @@ private fun BrowserRootContent(
                 onSubmit = { viewModel.submitOmnibox() },
                 onOpenSuggestion = { viewModel.openSuggestion(it) },
                 onOpenUrl = { viewModel.openUrl(it) },
-                onClose = { viewModel.closeOmnibox() },
+                onClose = { viewModel.closeOmnibox(returnHome = true) },
             )
         }
 

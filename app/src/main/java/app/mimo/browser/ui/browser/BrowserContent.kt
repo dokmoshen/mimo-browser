@@ -90,6 +90,7 @@ fun BrowserContent(
     state: TabState?,
     bookmarked: Boolean,
     omniboxOpen: Boolean,
+    omniboxReturnHome: Boolean,
     nativeSearch: DuckSearchState?,
     tabCount: Int,
     onOpenOmnibox: () -> Unit,
@@ -274,6 +275,7 @@ fun BrowserContent(
             BrowserHomeScreen(
                 onOpenOmnibox = onOpenOmnibox,
                 omniboxOpen = omniboxOpen,
+                omniboxReturnHome = omniboxReturnHome,
                 tabCount = tabCount,
                 isPrivate = state.isPrivate,
                 onTabs = onTabs,

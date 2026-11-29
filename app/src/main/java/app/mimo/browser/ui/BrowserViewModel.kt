@@ -82,6 +82,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     val destination = MutableStateFlow<Destination>(Destination.Browser)
     val libraryTab = MutableStateFlow(LibraryTab.BOOKMARKS)
     val omniboxOpen = MutableStateFlow(false)
+    val omniboxReturnHome = MutableStateFlow(false)
     val tabsOpen = MutableStateFlow(false)
     val menuOpen = MutableStateFlow(false)
     val omniboxQuery = MutableStateFlow("")
@@ -313,20 +314,23 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     fun submitOmnibox() {
         val raw = omniboxQuery.value.trim()
         if (raw.isEmpty()) return
+        val target = UrlKit.toNavigationUrl(raw, settings.value.searchEngine)
         omniboxQuery.value = ""
-        closeOmnibox()
-        engine.openUrl(UrlKit.toNavigationUrl(raw, settings.value.searchEngine))
+        closeOmnibox(returnHome = UrlKit.isHome(target))
+        engine.openUrl(target)
         destination.value = Destination.Browser
     }
 
     fun openOmnibox(prefill: String? = null) {
+        omniboxReturnHome.value = false
         omniboxQuery.value = prefill.orEmpty()
         menuOpen.value = false
         tabsOpen.value = false
         omniboxOpen.value = true
     }
 
-    fun closeOmnibox() {
+    fun closeOmnibox(returnHome: Boolean = false) {
+        omniboxReturnHome.value = returnHome
         omniboxOpen.value = false
         omniboxQuery.value = ""
     }
@@ -357,6 +361,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     fun closeOverlays() {
         menuOpen.value = false
         tabsOpen.value = false
+        omniboxReturnHome.value = false
         omniboxOpen.value = false
     }
 
