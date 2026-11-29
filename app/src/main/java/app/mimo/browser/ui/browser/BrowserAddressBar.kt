@@ -16,7 +16,6 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -146,14 +145,6 @@ fun BrowserAddressBar(
                 .pressScale(interaction, 0.965f),
             shape = CircleShape,
             color = if (glass) Color.Transparent else surfaceColor.copy(alpha = 1f),
-            border = BorderStroke(
-                1.dp,
-                if (state.isPrivate) {
-                    MaterialTheme.colorScheme.tertiary.copy(alpha = 0.6f)
-                } else {
-                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
-                },
-            ),
             shadowElevation = 0.dp,
         ) {
             Box(Modifier.fillMaxSize()) {

@@ -17,7 +17,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -265,10 +264,6 @@ fun BrowserSurfaceHost(
                     menuGlass || dockGlass -> Color.Transparent
                     else -> surfaceColor.copy(alpha = 1f)
                 },
-                border = BorderStroke(
-                    1.dp,
-                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
-                ),
                 shadowElevation = when {
                     glassActive -> 0.dp
                     expanded -> 24.dp
@@ -400,10 +395,6 @@ fun BrowserSurfaceHost(
                         modifier = Modifier.fillMaxSize(),
                         shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
                         color = surfaceColor.copy(alpha = 0.97f),
-                        border = BorderStroke(
-                            1.dp,
-                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
-                        ),
                         shadowElevation = 6.dp,
                     ) {
                         Box(contentAlignment = Alignment.Center) {
