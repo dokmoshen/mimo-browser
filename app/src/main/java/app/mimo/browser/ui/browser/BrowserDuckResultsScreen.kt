@@ -57,6 +57,7 @@ fun BrowserDuckResultsScreen(
     onEditQuery: (String) -> Unit,
     onOpenResult: (String) -> Unit,
     onRetry: () -> Unit,
+    onLoadMore: () -> Unit,
     onOpenFallback: () -> Unit,
 ) {
     MimoBackdrop {
@@ -90,9 +91,12 @@ fun BrowserDuckResultsScreen(
                         } else {
                             ResultsList(
                                 results = state.results,
+                                hasMore = state.nextPage != null,
+                                loadingMore = state.loadingMore,
+                                moreFailed = state.moreFailed,
+                                onLoadMore = onLoadMore,
                                 onOpenResult = onOpenResult,
                                 onEditQuery = { onEditQuery(state.query) },
-                                onOpenFallback = onOpenFallback,
                             )
                         }
                     }
@@ -409,9 +413,12 @@ private fun EmptyBody(
 @Composable
 private fun ResultsList(
     results: List<DuckResult>,
+    hasMore: Boolean,
+    loadingMore: Boolean,
+    moreFailed: Boolean,
+    onLoadMore: () -> Unit,
     onOpenResult: (String) -> Unit,
     onEditQuery: () -> Unit,
-    onOpenFallback: () -> Unit,
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -428,8 +435,11 @@ private fun ResultsList(
         item(key = "footer") {
             ResultsFooter(
                 count = results.size,
+                hasMore = hasMore,
+                loadingMore = loadingMore,
+                moreFailed = moreFailed,
+                onLoadMore = onLoadMore,
                 onEditQuery = onEditQuery,
-                onOpenFallback = onOpenFallback,
             )
         }
     }
@@ -522,10 +532,12 @@ private fun DuckResultCard(
 @Composable
 private fun ResultsFooter(
     count: Int,
+    hasMore: Boolean,
+    loadingMore: Boolean,
+    moreFailed: Boolean,
+    onLoadMore: () -> Unit,
     onEditQuery: () -> Unit,
-    onOpenFallback: () -> Unit,
 ) {
-    val haptics = LocalMimoHaptics.current
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -542,54 +554,126 @@ private fun ResultsFooter(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(
-                "Это все результаты",
+                when {
+                    loadingMore -> "Загружаем следующую страницу"
+                    moreFailed -> "Не удалось загрузить ещё"
+                    hasMore -> "Показаны ${resultsLabel(count)}"
+                    else -> "Это все результаты"
+                },
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                "DuckDuckGo вернул ${resultsLabel(count)}. Можно уточнить запрос или открыть сайт.",
+                when {
+                    loadingMore -> "DuckDuckGo присылает следующую страницу выдачи."
+                    moreFailed -> "Проверьте соединение и попробуйте снова."
+                    hasMore -> "Можно открыть следующую страницу выдачи DuckDuckGo."
+                    else -> "DuckDuckGo вернул ${resultsLabel(count)}. Можно уточнить запрос или открыть сайт."
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
             )
             Spacer(Modifier.height(14.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Surface(
-                    onClick = {
-                        haptics.tap()
-                        onEditQuery()
-                    },
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary,
+            when {
+                loadingMore -> Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(20.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
                     Text(
-                        "Новый запрос",
+                        "Загружаем ещё…",
                         style = MaterialTheme.typography.labelLarge,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                Surface(
-                    onClick = {
-                        haptics.tap()
-                        onOpenFallback()
-                    },
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    contentColor = MaterialTheme.colorScheme.onSurface,
-                    border = BorderStroke(
-                        1.dp,
-                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-                    ),
-                ) {
-                    Text(
-                        "Открыть сайт",
-                        style = MaterialTheme.typography.labelLarge,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                moreFailed -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FooterAction(
+                        label = "Повторить",
+                        primary = true,
+                        onClick = onLoadMore,
+                    )
+                    FooterAction(
+                        label = "Новый запрос",
+                        primary = false,
+                        onClick = onEditQuery,
+                    )
+                }
+                hasMore -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FooterAction(
+                        label = "Показать ещё",
+                        primary = true,
+                        icon = MimoIcons.ArrowDownward,
+                        onClick = onLoadMore,
+                    )
+                }
+                else -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FooterAction(
+                        label = "Новый запрос",
+                        primary = true,
+                        onClick = onEditQuery,
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun FooterAction(
+    label: String,
+    primary: Boolean,
+    onClick: () -> Unit,
+    icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
+) {
+    val haptics = LocalMimoHaptics.current
+    Surface(
+        onClick = {
+            haptics.tap()
+            onClick()
+        },
+        shape = CircleShape,
+        color = if (primary) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        },
+        contentColor = if (primary) {
+            MaterialTheme.colorScheme.onPrimary
+        } else {
+            MaterialTheme.colorScheme.onSurface
+        },
+        border = if (primary) {
+            null
+        } else {
+            BorderStroke(
+                1.dp,
+                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
+            )
+        },
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (icon != null) {
+                Icon(
+                    icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp),
+                )
+                Spacer(Modifier.width(6.dp))
+            }
+            Text(
+                label,
+                style = MaterialTheme.typography.labelLarge,
+            )
         }
     }
 }

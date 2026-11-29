@@ -101,6 +101,7 @@ fun BrowserContent(
     onOpenSearchResult: (String) -> Unit,
     onEditSearchQuery: (String) -> Unit,
     onRetrySearch: () -> Unit,
+    onLoadMoreSearch: () -> Unit,
     onOpenSearchFallback: () -> Unit,
     onGoBack: () -> Unit,
     onAddressBarBounds: (androidx.compose.ui.geometry.Rect?) -> Unit = {},
@@ -304,6 +305,7 @@ fun BrowserContent(
             onEditQuery = onEditSearchQuery,
             onOpenResult = onOpenSearchResult,
             onRetry = onRetrySearch,
+            onLoadMore = onLoadMoreSearch,
             onOpenFallback = onOpenSearchFallback,
         )
         return

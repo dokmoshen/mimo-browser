@@ -400,6 +400,7 @@ private fun BrowserRootContent(
             onOpenSearchResult = { viewModel.openUrl(it) },
             onEditSearchQuery = { viewModel.openOmnibox(it) },
             onRetrySearch = { viewModel.retryNativeSearch() },
+            onLoadMoreSearch = { viewModel.loadMoreSearch() },
             onOpenSearchFallback = { viewModel.openWebSearchFallback() },
             onGoBack = { viewModel.goBack() },
             onAddressBarBounds = { addressBarBounds = it },

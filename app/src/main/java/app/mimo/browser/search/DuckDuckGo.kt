@@ -16,6 +16,13 @@ data class DuckResult(
     val snippet: String,
 )
 
+data class DuckNextPage(val form: Map<String, String>)
+
+data class DuckSearchPage(
+    val results: List<DuckResult>,
+    val nextPage: DuckNextPage?,
+)
+
 sealed interface DuckSearchState {
     val query: String
     val pageUrl: String
@@ -29,6 +36,9 @@ sealed interface DuckSearchState {
         override val query: String,
         override val pageUrl: String,
         val results: List<DuckResult>,
+        val nextPage: DuckNextPage? = null,
+        val loadingMore: Boolean = false,
+        val moreFailed: Boolean = false,
     ) : DuckSearchState
 
     data class Failed(
@@ -71,7 +81,18 @@ object DuckDuckGo {
             ?.takeIf { it.isNotBlank() }
     }
 
-    suspend fun search(query: String): List<DuckResult> = withContext(Dispatchers.IO) {
+    suspend fun search(query: String): DuckSearchPage =
+        request(mapOf("q" to query), offset = 0)
+
+    suspend fun nextPage(page: DuckNextPage): DuckSearchPage {
+        val offset = page.form["s"]?.toIntOrNull() ?: 0
+        return request(page.form, offset = offset)
+    }
+
+    private suspend fun request(
+        form: Map<String, String>,
+        offset: Int,
+    ): DuckSearchPage = withContext(Dispatchers.IO) {
         val connection = (URL(HTML_SEARCH).openConnection() as HttpURLConnection).apply {
             requestMethod = "POST"
             connectTimeout = 15_000
@@ -85,7 +106,9 @@ object DuckDuckGo {
             setRequestProperty("User-Agent", DESKTOP_UA)
         }
         try {
-            val body = ("q=" + URLEncoder.encode(query, "UTF-8")).toByteArray(Charsets.UTF_8)
+            val body = form.entries.joinToString("&") { (name, value) ->
+                encodeForm(name) + "=" + encodeForm(value)
+            }.toByteArray(Charsets.UTF_8)
             connection.setFixedLengthStreamingMode(body.size)
             connection.outputStream.use { it.write(body) }
             val code = connection.responseCode
@@ -93,23 +116,25 @@ object DuckDuckGo {
             val html = connection.inputStream
                 .bufferedReader(Charsets.UTF_8)
                 .use { it.readText() }
-            parse(html)
+            parse(html, offset)
         } finally {
             connection.disconnect()
         }
     }
 
-    private fun parse(html: String): List<DuckResult> {
+    private fun parse(html: String, offset: Int): DuckSearchPage {
         val document = Jsoup.parse(html)
         if (document.selectFirst("#challenge-form, .anomaly-modal") != null) {
             throw IOException("DuckDuckGo requested a browser challenge")
         }
         val nodes = document.select("div.result")
         if (nodes.isEmpty()) {
-            if (document.selectFirst(".no-results") != null) return emptyList()
+            if (document.selectFirst(".no-results") != null) {
+                return DuckSearchPage(emptyList(), nextPage = null)
+            }
             throw IOException("Unexpected DuckDuckGo page")
         }
-        return nodes.mapNotNull { node ->
+        val results = nodes.mapNotNull { node ->
             if (node.hasClass("result--ad")) return@mapNotNull null
             val link = node.selectFirst("a.result__a") ?: return@mapNotNull null
             val title = link.text().trim()
@@ -122,6 +147,21 @@ object DuckDuckGo {
                 snippet = node.selectFirst(".result__snippet")?.text()?.trim().orEmpty(),
             )
         }.distinctBy { it.url }.take(30)
+        val nextPage = document.select("div.nav-link form")
+            .mapNotNull { form ->
+                val values = form.select("input[name]")
+                    .mapNotNull { input ->
+                        val name = input.attr("name").takeIf { it.isNotBlank() }
+                            ?: return@mapNotNull null
+                        name to input.attr("value")
+                    }
+                    .toMap()
+                val nextOffset = values["s"]?.toIntOrNull() ?: return@mapNotNull null
+                if (nextOffset > offset) values else null
+            }
+            .maxByOrNull { it["s"]?.toIntOrNull() ?: 0 }
+            ?.let(::DuckNextPage)
+        return DuckSearchPage(results = results, nextPage = nextPage)
     }
 
     private fun normalizeUrl(raw: String): String? {
@@ -139,4 +179,7 @@ object DuckDuckGo {
 
     private fun encode(query: String): String =
         URLEncoder.encode(query, "UTF-8").replace("+", "%20")
+
+    private fun encodeForm(value: String): String =
+        URLEncoder.encode(value, "UTF-8")
 }

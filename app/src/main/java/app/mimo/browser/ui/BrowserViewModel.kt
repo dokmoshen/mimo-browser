@@ -13,7 +13,7 @@ import app.mimo.browser.preferences.DesignLanguage
 import app.mimo.browser.preferences.SearchEngine
 import app.mimo.browser.preferences.ThemeMode
 import app.mimo.browser.search.DuckDuckGo
-import app.mimo.browser.search.DuckResult
+import app.mimo.browser.search.DuckSearchPage
 import app.mimo.browser.search.DuckSearchState
 import app.mimo.browser.web.BrowserEngine
 import app.mimo.browser.web.BrowserTab
@@ -94,7 +94,8 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     val libraryQuery = MutableStateFlow("")
     val nativeSearch = MutableStateFlow<DuckSearchState?>(null)
     private var nativeSearchJob: Job? = null
-    private val nativeSearchCache = mutableMapOf<String, List<DuckResult>>()
+    private var nativeSearchMoreJob: Job? = null
+    private val nativeSearchCache = mutableMapOf<String, DuckSearchPage>()
 
     val activeBrowserTab: StateFlow<BrowserTab?> = engine.activeTab
     val tabList: StateFlow<List<BrowserTab>> = engine.tabList
@@ -165,6 +166,8 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         if (query == null) {
             nativeSearchJob?.cancel()
             nativeSearchJob = null
+            nativeSearchMoreJob?.cancel()
+            nativeSearchMoreJob = null
             if (nativeSearch.value != null) nativeSearch.value = null
             return
         }
@@ -174,19 +177,31 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
 
     private fun startNativeSearch(query: String, pageUrl: String) {
         nativeSearchJob?.cancel()
+        nativeSearchMoreJob?.cancel()
+        nativeSearchMoreJob = null
         val cached = nativeSearchCache[query]
         if (cached != null) {
             nativeSearchJob = null
-            nativeSearch.value = DuckSearchState.Ready(query, pageUrl, cached)
+            nativeSearch.value = DuckSearchState.Ready(
+                query = query,
+                pageUrl = pageUrl,
+                results = cached.results,
+                nextPage = cached.nextPage,
+            )
             return
         }
         nativeSearch.value = DuckSearchState.Loading(query, pageUrl)
         nativeSearchJob = viewModelScope.launch {
             try {
-                val results = DuckDuckGo.search(query)
-                nativeSearchCache[query] = results
+                val page = DuckDuckGo.search(query)
+                nativeSearchCache[query] = page
                 if (isActive && nativeSearch.value?.pageUrl == pageUrl) {
-                    nativeSearch.value = DuckSearchState.Ready(query, pageUrl, results)
+                    nativeSearch.value = DuckSearchState.Ready(
+                        query = query,
+                        pageUrl = pageUrl,
+                        results = page.results,
+                        nextPage = page.nextPage,
+                    )
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -202,8 +217,42 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
+    fun loadMoreSearch() {
+        val state = nativeSearch.value as? DuckSearchState.Ready ?: return
+        val nextPage = state.nextPage ?: return
+        if (state.loadingMore) return
+        val pageUrl = state.pageUrl
+        val query = state.query
+        nativeSearch.value = state.copy(loadingMore = true, moreFailed = false)
+        nativeSearchMoreJob?.cancel()
+        nativeSearchMoreJob = viewModelScope.launch {
+            try {
+                val page = DuckDuckGo.nextPage(nextPage)
+                val current = nativeSearch.value as? DuckSearchState.Ready ?: return@launch
+                if (current.pageUrl != pageUrl) return@launch
+                val merged = (current.results + page.results).distinctBy { it.url }
+                val next = if (page.results.isEmpty()) null else page.nextPage
+                nativeSearchCache[query] = DuckSearchPage(results = merged, nextPage = next)
+                nativeSearch.value = current.copy(
+                    results = merged,
+                    nextPage = next,
+                    loadingMore = false,
+                    moreFailed = false,
+                )
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                val current = nativeSearch.value as? DuckSearchState.Ready ?: return@launch
+                if (current.pageUrl != pageUrl) return@launch
+                nativeSearch.value = current.copy(loadingMore = false, moreFailed = true)
+            }
+        }
+    }
+
     fun retryNativeSearch() {
         val state = nativeSearch.value ?: return
+        nativeSearchMoreJob?.cancel()
+        nativeSearchMoreJob = null
         nativeSearchCache.remove(state.query)
         startNativeSearch(state.query, state.pageUrl)
     }
