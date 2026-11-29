@@ -27,6 +27,7 @@ interface MimoIconSet {
     val CheckCircle: ImageVector
     val Checklist: ImageVector
     val ChevronRight: ImageVector
+    val Circle: ImageVector
     val Close: ImageVector
     val ColorLens: ImageVector
     val ContentCopy: ImageVector
@@ -133,6 +134,8 @@ object MimoIcons {
         @Composable get() = LocalMimoIcons.current.Checklist
     val ChevronRight: ImageVector
         @Composable get() = LocalMimoIcons.current.ChevronRight
+    val Circle: ImageVector
+        @Composable get() = LocalMimoIcons.current.Circle
     val Close: ImageVector
         @Composable get() = LocalMimoIcons.current.Close
     val ColorLens: ImageVector

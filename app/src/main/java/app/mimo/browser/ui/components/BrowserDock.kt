@@ -7,6 +7,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.keyframes
@@ -20,7 +21,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -29,11 +30,14 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -47,6 +51,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -66,12 +72,17 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import app.mimo.browser.ui.LocalMimoHaptics
 import app.mimo.browser.ui.theme.LocalInterfaceBlur
 import app.mimo.browser.ui.theme.LocalMimoDarkProgress
+import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
 enum class BrowserPanelMode { DOCK, MENU }
@@ -84,6 +95,8 @@ enum class BrowserPanelMode { DOCK, MENU }
 @Composable
 fun BrowserSurfaceHost(
     mode: BrowserPanelMode,
+    collapsedState: MutableState<Boolean>,
+    orbOffsetState: MutableState<Offset?>,
     tabCount: Int,
     bookmarkCount: Int,
     downloadCount: Int,
@@ -114,15 +127,23 @@ fun BrowserSurfaceHost(
     BackHandler(enabled = mode == BrowserPanelMode.MENU) { onDismiss() }
     val expanded = mode == BrowserPanelMode.MENU
     val haptics = LocalMimoHaptics.current
-    var collapsed by remember { mutableStateOf(false) }
-    val hiddenOffset by animateDpAsState(
-        targetValue = if (collapsed) 140.dp else 0.dp,
-        animationSpec = spring(
-            dampingRatio = 0.82f,
-            stiffness = Spring.StiffnessMediumLow,
-        ),
-        label = "browserDockHidden",
-    )
+    val density = LocalDensity.current
+    val scope = rememberCoroutineScope()
+    var collapsed by collapsedState
+    val defaultOrbOffset = remember(density) {
+        with(density) { Offset(120.dp.toPx(), 0f) }
+    }
+    val orbTranslation = remember {
+        Animatable(
+            initialValue = if (collapsed) {
+                orbOffsetState.value ?: defaultOrbOffset
+            } else {
+                Offset.Zero
+            },
+            typeConverter = Offset.VectorConverter,
+        )
+    }
+    val orbInteraction = remember { MutableInteractionSource() }
     val scrim = remember { MutableInteractionSource() }
     val windowView = LocalView.current
     val blurEnabled = LocalInterfaceBlur.current
@@ -181,29 +202,33 @@ fun BrowserSurfaceHost(
         }
 
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val panelWidth = if (expanded) {
-                (maxWidth - 40.dp).coerceAtMost(360.dp)
-            } else {
-                302.dp
+            val panelWidth = when {
+                expanded -> (maxWidth - 40.dp).coerceAtMost(360.dp)
+                collapsed -> 56.dp
+                else -> 302.dp
             }
-            val panelHeight = if (expanded) {
-                (maxHeight - 150.dp).coerceAtMost(if (hasPage) 440.dp else 320.dp)
-            } else {
-                68.dp
+            val panelHeight = when {
+                expanded -> (maxHeight - 150.dp).coerceAtMost(if (hasPage) 440.dp else 320.dp)
+                collapsed -> 56.dp
+                else -> 68.dp
             }
             val width by animateDpAsState(
                 targetValue = panelWidth,
-                animationSpec = tween(280, easing = FastOutSlowInEasing),
+                animationSpec = tween(300, easing = FastOutSlowInEasing),
                 label = "browserPanelWidth",
             )
             val height by animateDpAsState(
                 targetValue = panelHeight,
-                animationSpec = tween(280, easing = FastOutSlowInEasing),
+                animationSpec = tween(300, easing = FastOutSlowInEasing),
                 label = "browserPanelHeight",
             )
             val corner by animateDpAsState(
-                targetValue = if (expanded) 30.dp else 34.dp,
-                animationSpec = tween(240, easing = FastOutSlowInEasing),
+                targetValue = when {
+                    expanded -> 30.dp
+                    collapsed -> 28.dp
+                    else -> 34.dp
+                },
+                animationSpec = tween(260, easing = FastOutSlowInEasing),
                 label = "browserPanelCorner",
             )
             val origin by animateFloatAsState(
@@ -220,6 +245,63 @@ fun BrowserSurfaceHost(
                 },
                 label = "browserDockAlpha",
             )
+            val dockContentAlpha by animateFloatAsState(
+                targetValue = if (collapsed) 0f else dockAlpha,
+                animationSpec = if (collapsed) {
+                    tween(120, easing = FastOutSlowInEasing)
+                } else {
+                    tween(180, delayMillis = 70, easing = FastOutSlowInEasing)
+                },
+                label = "browserDockContentAlpha",
+            )
+
+            val widthPx = with(density) { maxWidth.toPx() }
+            val heightPx = with(density) { maxHeight.toPx() }
+            val navBottom = WindowInsets.navigationBars.getBottom(density)
+            val statusTop = WindowInsets.statusBars.getTop(density)
+            val orbRadius = with(density) { 28.dp.toPx() }
+            val orbEdge = with(density) { 12.dp.toPx() }
+            val orbBaseCenter = Offset(
+                x = widthPx / 2f,
+                y = heightPx - navBottom - with(density) { 10.dp.toPx() } - orbRadius,
+            )
+
+            fun clampOrb(offset: Offset): Offset {
+                val center = orbBaseCenter + offset
+                val clamped = Offset(
+                    x = center.x.coerceIn(
+                        orbEdge + orbRadius,
+                        widthPx - orbEdge - orbRadius,
+                    ),
+                    y = center.y.coerceIn(
+                        statusTop + orbEdge + orbRadius,
+                        heightPx - navBottom - orbEdge - orbRadius,
+                    ),
+                )
+                return clamped - orbBaseCenter
+            }
+
+            LaunchedEffect(collapsed) {
+                if (collapsed) {
+                    val target = clampOrb(orbOffsetState.value ?: defaultOrbOffset)
+                    orbOffsetState.value = target
+                    orbTranslation.animateTo(
+                        targetValue = target,
+                        animationSpec = spring(
+                            dampingRatio = 0.82f,
+                            stiffness = Spring.StiffnessMediumLow,
+                        ),
+                    )
+                } else {
+                    orbTranslation.animateTo(
+                        targetValue = Offset.Zero,
+                        animationSpec = spring(
+                            dampingRatio = 0.82f,
+                            stiffness = Spring.StiffnessMediumLow,
+                        ),
+                    )
+                }
+            }
 
             Surface(
                 modifier = Modifier
@@ -229,7 +311,12 @@ fun BrowserSurfaceHost(
                     .padding(bottom = 10.dp)
                     .width(width)
                     .height(height)
-                    .offset(y = hiddenOffset)
+                    .offset {
+                        IntOffset(
+                            orbTranslation.value.x.roundToInt(),
+                            orbTranslation.value.y.roundToInt(),
+                        )
+                    }
                     .onGloballyPositioned { coordinates ->
                         val location = IntArray(2)
                         windowView.rootView.getLocationOnScreen(location)
@@ -261,6 +348,7 @@ fun BrowserSurfaceHost(
                 shadowElevation = when {
                     glassActive -> 0.dp
                     expanded -> 24.dp
+                    collapsed -> 8.dp
                     else -> 14.dp
                 },
             ) {
@@ -321,7 +409,7 @@ fun BrowserSurfaceHost(
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .alpha(if (collapsed) 0f else dockAlpha),
+                            .alpha(dockContentAlpha),
                         contentAlignment = Alignment.BottomCenter,
                     ) {
                         DockContent(
@@ -361,45 +449,53 @@ fun BrowserSurfaceHost(
                             onSettings = onSettings,
                         )
                     }
-                }
-            }
-
-            AnimatedVisibility(
-                visible = collapsed,
-                enter = fadeIn(tween(180, delayMillis = 110)),
-                exit = fadeOut(tween(100)),
-                modifier = Modifier.align(Alignment.BottomCenter),
-            ) {
-                Box(
-                    modifier = Modifier
-                        .navigationBarsPadding()
-                        .padding(bottom = 6.dp)
-                        .width(302.dp)
-                        .height(18.dp)
-                        .pointerInput(Unit) {
-                            detectTapGestures(
-                                onDoubleTap = {
+                    AnimatedVisibility(
+                        visible = collapsed,
+                        enter = fadeIn(tween(180, delayMillis = 90)) + scaleIn(
+                            initialScale = 0.64f,
+                            animationSpec = spring(
+                                dampingRatio = Spring.DampingRatioMediumBouncy,
+                                stiffness = Spring.StiffnessMedium,
+                            ),
+                        ),
+                        exit = fadeOut(tween(100)) + scaleOut(
+                            targetScale = 0.8f,
+                            animationSpec = tween(100),
+                        ),
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .pointerInput(Unit) {
+                                    detectDragGestures(
+                                        onDragStart = { haptics.press() },
+                                        onDrag = { change, dragAmount ->
+                                            change.consume()
+                                            val next = clampOrb(
+                                                orbTranslation.value + dragAmount,
+                                            )
+                                            orbOffsetState.value = next
+                                            scope.launch { orbTranslation.snapTo(next) }
+                                        },
+                                    )
+                                }
+                                .clickable(
+                                    interactionSource = orbInteraction,
+                                    indication = null,
+                                ) {
                                     haptics.tap()
                                     collapsed = false
+                                }
+                                .semantics {
+                                    contentDescription = "Развернуть панель"
                                 },
-                            )
-                        },
-                ) {
-                    Surface(
-                        modifier = Modifier.fillMaxSize(),
-                        shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp),
-                        color = surfaceColor.copy(alpha = 0.97f),
-                        shadowElevation = 6.dp,
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Box(
-                                modifier = Modifier
-                                    .width(38.dp)
-                                    .height(4.dp)
-                                    .background(
-                                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                                        CircleShape,
-                                    ),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            MimoLogo(
+                                Modifier.size(26.dp),
+                                color = MaterialTheme.colorScheme.primary,
+                                accent = MaterialTheme.colorScheme.secondary,
                             )
                         }
                     }
@@ -446,8 +542,8 @@ private fun DockContent(
             enabled = canGoForward,
         )
         DockButton(
-            icon = MimoIcons.ArrowDownward,
-            contentDescription = "Скрыть панель",
+            icon = MimoIcons.Circle,
+            contentDescription = "Свернуть в кружок",
             onClick = onHide,
         )
     }

@@ -119,6 +119,9 @@ internal object MimoGlyphs {
         "ChevronRight" to listOf(
             """m9 18 6-6-6-6""",
         ),
+        "Circle" to listOf(
+            """M 5.0 12.0 a 7.0 7.0 0 1 0 14.0 0 a 7.0 7.0 0 1 0 -14.0 0""",
+        ),
         "Close" to listOf(
             """M18 6 6 18""",
             """m6 6 12 12""",
@@ -526,6 +529,7 @@ internal object SoftMimoIcons : MimoIconSet {
     override val CheckCircle: ImageVector get() = MimoGlyphs.soft("CheckCircle")
     override val Checklist: ImageVector get() = MimoGlyphs.soft("Checklist")
     override val ChevronRight: ImageVector get() = MimoGlyphs.soft("ChevronRight")
+    override val Circle: ImageVector get() = MimoGlyphs.soft("Circle")
     override val Close: ImageVector get() = MimoGlyphs.soft("Close")
     override val ColorLens: ImageVector get() = MimoGlyphs.soft("ColorLens")
     override val ContentCopy: ImageVector get() = MimoGlyphs.soft("ContentCopy")
@@ -612,6 +616,7 @@ internal object TechnicalMimoIcons : MimoIconSet {
     override val CheckCircle: ImageVector get() = MimoGlyphs.technical("CheckCircle")
     override val Checklist: ImageVector get() = MimoGlyphs.technical("Checklist")
     override val ChevronRight: ImageVector get() = MimoGlyphs.technical("ChevronRight")
+    override val Circle: ImageVector get() = MimoGlyphs.technical("Circle")
     override val Close: ImageVector get() = MimoGlyphs.technical("Close")
     override val ColorLens: ImageVector get() = MimoGlyphs.technical("ColorLens")
     override val ContentCopy: ImageVector get() = MimoGlyphs.technical("ContentCopy")
