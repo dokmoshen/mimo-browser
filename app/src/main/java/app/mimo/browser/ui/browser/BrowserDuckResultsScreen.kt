@@ -117,41 +117,48 @@ private fun ResultsHeader(
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(start = 8.dp, end = 8.dp, top = 4.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(
-                onClick = {
-                    haptics.tap()
-                    onBack()
-                },
-                modifier = Modifier.size(48.dp),
-            ) {
-                Icon(
-                    MimoIcons.ArrowBack,
-                    contentDescription = "Назад",
-                    tint = MaterialTheme.colorScheme.onSurface,
-                )
-            }
-            Surface(
-                onClick = {
-                    haptics.tap()
-                    onEditQuery()
-                },
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(54.dp),
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.96f),
+            shadowElevation = 0.dp,
+        ) {
+            Row(
                 modifier = Modifier
-                    .weight(1f)
-                    .height(44.dp),
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.96f),
-                border = BorderStroke(
-                    1.dp,
-                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
-                ),
+                    .fillMaxSize()
+                    .padding(start = 2.dp, end = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
+                IconButton(
+                    onClick = {
+                        haptics.tap()
+                        onBack()
+                    },
+                    modifier = Modifier.size(40.dp),
+                ) {
+                    Icon(
+                        MimoIcons.ArrowBack,
+                        contentDescription = "Назад",
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
                 Row(
                     modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 13.dp),
+                        .weight(1f)
+                        .clip(RoundedCornerShape(18.dp))
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                        ) {
+                            haptics.tap()
+                            onEditQuery()
+                        }
+                        .padding(horizontal = 6.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
@@ -167,35 +174,33 @@ private fun ResultsHeader(
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
                     )
                 }
-            }
-            Spacer(Modifier.width(6.dp))
-            TabCountBadge(count = tabCount, onClick = onTabs)
-            IconButton(
-                onClick = {
-                    if (!loading) {
-                        haptics.tap()
-                        onRetry()
+                TabCountBadge(count = tabCount, onClick = onTabs)
+                IconButton(
+                    onClick = {
+                        if (!loading) {
+                            haptics.tap()
+                            onRetry()
+                        }
+                    },
+                    enabled = !loading,
+                    modifier = Modifier.size(40.dp),
+                ) {
+                    if (loading) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    } else {
+                        Icon(
+                            BrowserIcons.Refresh,
+                            contentDescription = "Обновить выдачу",
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(19.dp),
+                        )
                     }
-                },
-                enabled = !loading,
-                modifier = Modifier.size(44.dp),
-            ) {
-                if (loading) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(18.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                } else {
-                    Icon(
-                        BrowserIcons.Refresh,
-                        contentDescription = "Обновить выдачу",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(19.dp),
-                    )
                 }
             }
         }
@@ -210,7 +215,7 @@ private fun ResultsHeader(
                     haptics.tap()
                     onEditQuery()
                 }
-                .padding(start = 20.dp, end = 12.dp, top = 1.dp, bottom = 8.dp),
+                .padding(start = 8.dp, end = 4.dp, top = 8.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {

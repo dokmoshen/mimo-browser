@@ -45,6 +45,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -118,6 +119,9 @@ fun BrowserContent(
     }
 
     var chromeVisible by remember(tab.id) { mutableStateOf(true) }
+    var wasHome by remember(tab.id) { mutableStateOf(state.isHome) }
+    val returningHome = state.isHome && !wasHome
+    SideEffect { wasHome = state.isHome }
     val haptics = LocalMimoHaptics.current
     val density = LocalDensity.current
     val pull = remember(tab.id) { mutableFloatStateOf(0f) }
@@ -278,6 +282,7 @@ fun BrowserContent(
                 omniboxReturnHome = omniboxReturnHome,
                 tabCount = tabCount,
                 isPrivate = state.isPrivate,
+                startAtTop = returningHome,
                 onTabs = onTabs,
                 onNewPrivateTab = onNewPrivateTab,
             )

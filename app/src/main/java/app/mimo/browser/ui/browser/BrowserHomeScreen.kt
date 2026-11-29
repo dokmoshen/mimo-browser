@@ -60,12 +60,14 @@ fun BrowserHomeScreen(
     omniboxReturnHome: Boolean,
     tabCount: Int,
     isPrivate: Boolean,
+    startAtTop: Boolean = false,
     onTabs: () -> Unit,
     onNewPrivateTab: () -> Unit,
 ) {
     val density = LocalDensity.current
     val scope = rememberCoroutineScope()
-    val flight = remember { Animatable(0f) }
+    val returning = remember { startAtTop }
+    val flight = remember { Animatable(if (returning) 1f else 0f) }
     var flightJob by remember { mutableStateOf<Job?>(null) }
     var searchBounds by remember { mutableStateOf<Rect?>(null) }
     val statusBarTop = WindowInsets.statusBars.getTop(density).toFloat()
@@ -83,6 +85,19 @@ fun BrowserHomeScreen(
             )
             onOpenOmnibox()
         }
+    }
+
+    LaunchedEffect(Unit) {
+        if (!returning || flight.value == 0f) return@LaunchedEffect
+        flightJob?.cancel()
+        flightJob = null
+        flight.animateTo(
+            targetValue = 0f,
+            animationSpec = tween(
+                durationMillis = 420,
+                easing = FastOutSlowInEasing,
+            ),
+        )
     }
 
     LaunchedEffect(omniboxOpen, omniboxReturnHome) {
@@ -107,11 +122,14 @@ fun BrowserHomeScreen(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            val brandFade = { (1f - flight.value * 1.8f).coerceIn(0f, 1f) }
+            val brandFade = { (1f - flight.value).coerceIn(0f, 1f) }
             if (isPrivate) {
                 Surface(
                     modifier = Modifier
-                        .staggeredReveal(index = 0, offsetY = 16.dp)
+                        .then(
+                            if (returning) Modifier
+                            else Modifier.staggeredReveal(index = 0, offsetY = 16.dp),
+                        )
                         .graphicsLayer { alpha = brandFade() },
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.tertiaryContainer,
@@ -138,10 +156,13 @@ fun BrowserHomeScreen(
             MimoLogo(
                 modifier = Modifier
                     .size(76.dp)
-                    .staggeredReveal(
-                        index = 0,
-                        offsetY = 22.dp,
-                        initialScale = 0.9f,
+                    .then(
+                        if (returning) Modifier
+                        else Modifier.staggeredReveal(
+                            index = 0,
+                            offsetY = 22.dp,
+                            initialScale = 0.9f,
+                        ),
                     )
                     .graphicsLayer { alpha = brandFade() },
                 color = MaterialTheme.colorScheme.primary,
@@ -150,9 +171,9 @@ fun BrowserHomeScreen(
             Spacer(Modifier.height(16.dp))
             Row(
                 modifier = Modifier
-                    .staggeredReveal(
-                        index = 1,
-                        offsetY = 16.dp,
+                    .then(
+                        if (returning) Modifier
+                        else Modifier.staggeredReveal(index = 1, offsetY = 16.dp),
                     )
                     .graphicsLayer { alpha = brandFade() },
                 verticalAlignment = Alignment.Bottom,
@@ -176,22 +197,23 @@ fun BrowserHomeScreen(
             Spacer(Modifier.height(36.dp))
             Box(
                 Modifier
-                    .staggeredReveal(
-                        index = 2,
-                        offsetY = 24.dp,
+                    .then(
+                        if (returning) Modifier
+                        else Modifier.staggeredReveal(index = 2, offsetY = 24.dp),
                     )
                     .onGloballyPositioned { searchBounds = it.boundsInRoot() }
                     .graphicsLayer {
                         val progress = flight.value
                         val bounds = searchBounds
+                        alpha = if (bounds == null) 0f else 1f
                         if (bounds != null && bounds.width > 0f && bounds.height > 0f) {
-                            val targetWidth = bounds.width - 24.dp.toPx()
-                            val targetCenterX = bounds.center.x + 20.dp.toPx()
-                            val targetCenterY = statusBarTop + 36.dp.toPx()
+                            val targetWidth = bounds.width + 24.dp.toPx()
+                            val targetCenterX = bounds.center.x
+                            val targetCenterY = statusBarTop + 35.dp.toPx()
                             translationX = (targetCenterX - bounds.center.x) * progress
                             translationY = (targetCenterY - bounds.center.y) * progress
                             scaleX = 1f + (targetWidth / bounds.width - 1f) * progress
-                            scaleY = 1f + (56.dp.toPx() / bounds.height - 1f) * progress
+                            scaleY = 1f + (54.dp.toPx() / bounds.height - 1f) * progress
                         }
                         transformOrigin = TransformOrigin(0.5f, 0.5f)
                     },
@@ -204,7 +226,10 @@ fun BrowserHomeScreen(
             modifier = Modifier
                 .align(Alignment.TopEnd)
                 .statusBarsPadding()
-                .padding(top = 10.dp, end = 16.dp),
+                .padding(top = 10.dp, end = 16.dp)
+                .graphicsLayer {
+                    alpha = (1f - flight.value * 3f).coerceIn(0f, 1f)
+                },
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {

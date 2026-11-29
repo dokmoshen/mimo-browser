@@ -161,18 +161,18 @@ fun BrowserAddressBar(
                                             alpha = if (strong) {
                                                 if (dark) 0.90f else 0.94f
                                             } else if (dark) {
-                                                0.34f
+                                                0.46f
                                             } else {
-                                                0.40f
+                                                0.52f
                                             },
                                         ),
                                         surfaceColor.copy(
                                             alpha = if (strong) {
                                                 if (dark) 0.94f else 0.97f
                                             } else if (dark) {
-                                                0.46f
+                                                0.58f
                                             } else {
-                                                0.52f
+                                                0.64f
                                             },
                                         ),
                                     ),
@@ -323,7 +323,7 @@ fun BrowserAddressBar(
                                     Icon(
                                         BrowserIcons.Refresh,
                                         contentDescription = "Обновить",
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        tint = MaterialTheme.colorScheme.onSurface,
                                         modifier = Modifier.size(19.dp),
                                     )
                                 }
@@ -361,7 +361,7 @@ fun BrowserAddressBar(
                                 tint = if (bookmarked) {
                                     MaterialTheme.colorScheme.secondary
                                 } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
+                                    MaterialTheme.colorScheme.onSurface
                                 },
                                 modifier = Modifier
                                     .size(20.dp)

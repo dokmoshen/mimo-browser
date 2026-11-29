@@ -155,15 +155,15 @@ fun BrowserSurfaceHost(
             surfaceColor.copy(
                 alpha = when {
                     strongTint -> if (dark) 0.92f else 0.95f
-                    dark -> 0.36f
-                    else -> 0.40f
+                    dark -> 0.48f
+                    else -> 0.52f
                 },
             ),
             surfaceColor.copy(
                 alpha = when {
                     strongTint -> if (dark) 0.95f else 0.97f
-                    dark -> 0.48f
-                    else -> 0.50f
+                    dark -> 0.58f
+                    else -> 0.62f
                 },
             ),
         ),
@@ -471,7 +471,7 @@ private fun DockButton(
     val scope = rememberCoroutineScope()
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val alpha by animateFloatAsState(if (enabled) 1f else 0.32f, label = "dockEnabled")
+    val alpha by animateFloatAsState(if (enabled) 1f else 0.55f, label = "dockEnabled")
     val scale by animateFloatAsState(
         targetValue = if (pressed) 1.16f else 1f,
         animationSpec = spring(
@@ -508,7 +508,7 @@ private fun DockButton(
             Icon(
                 icon,
                 contentDescription = contentDescription,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                tint = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier
                     .size(22.dp)
                     .graphicsLayer {
