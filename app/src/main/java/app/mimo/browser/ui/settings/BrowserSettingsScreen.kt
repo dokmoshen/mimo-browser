@@ -51,11 +51,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -78,7 +75,6 @@ import app.mimo.browser.ui.components.MimoScreenHeader
 import app.mimo.browser.ui.components.SectionHeader
 import app.mimo.browser.ui.components.pressScale
 import app.mimo.browser.ui.displayName
-import app.mimo.browser.ui.theme.LocalThemeTransition
 import app.mimo.browser.ui.util.pluralRu
 import app.mimo.browser.data.HistoryEntity
 import app.mimo.browser.update.UpdateChecker
@@ -663,8 +659,6 @@ private fun DesignCard(
     modifier: Modifier = Modifier,
 ) {
     val haptics = LocalMimoHaptics.current
-    val themeTransition = LocalThemeTransition.current
-    var cardBounds by remember { mutableStateOf<Rect?>(null) }
     val container by animateColorAsState(
         targetValue = if (selected) MaterialTheme.colorScheme.primaryContainer
         else MaterialTheme.colorScheme.surfaceContainerLow,
@@ -692,13 +686,11 @@ private fun DesignCard(
     )
     Surface(
         onClick = {
-            themeTransition.designOrigin = cardBounds?.center
             haptics.toggle(selected)
             onClick()
         },
         modifier = modifier
             .height(112.dp)
-            .onGloballyPositioned { cardBounds = it.boundsInRoot() }
             .graphicsLayer {
                 scaleX = selectionScale
                 scaleY = selectionScale

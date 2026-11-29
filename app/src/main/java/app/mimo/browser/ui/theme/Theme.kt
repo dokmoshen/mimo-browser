@@ -1,19 +1,13 @@
 package app.mimo.browser.ui.theme
 
 import android.app.Activity
-import android.graphics.Bitmap
-import android.graphics.Canvas as AndroidCanvas
 import android.os.Build
-import android.view.View
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.LocalContentColor
@@ -21,6 +15,7 @@ import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Shapes
+import androidx.compose.material3.Typography
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
@@ -32,28 +27,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
-import kotlin.math.roundToInt
-import kotlin.math.sqrt
-import kotlinx.coroutines.delay
 import app.mimo.browser.preferences.DesignLanguage
 import app.mimo.browser.ui.LocalMimoHaptics
 import app.mimo.browser.ui.MimoHaptics
@@ -67,13 +51,8 @@ import app.mimo.browser.ui.components.TechnicalMimoIcons
 val LocalMimoDark = staticCompositionLocalOf { false }
 val LocalMimoDarkProgress = staticCompositionLocalOf { 0f }
 val LocalDesignLanguage = staticCompositionLocalOf { DesignLanguage.EXPRESSIVE }
+val LocalDesignProgress = staticCompositionLocalOf { 0f }
 val LocalInterfaceBlur = staticCompositionLocalOf { true }
-
-class MimoThemeTransition {
-    var designOrigin by mutableStateOf<Offset?>(null)
-}
-
-val LocalThemeTransition = staticCompositionLocalOf { MimoThemeTransition() }
 
 /** The dominant tint of the visible content, used for ambient background light. */
 val LocalAmbientTint = staticCompositionLocalOf<Color?> { null }
@@ -104,7 +83,7 @@ private fun androidx.compose.material3.ColorScheme.glassSurfaces(): androidx.com
     surfaceVariant = surfaceVariant.copy(alpha = 0.68f),
 )
 
-private const val ThemeAnimationMillis = 420
+private const val ThemeAnimationMillis = 300
 
 @Composable
 private fun animatedColor(target: Color, label: String): Color =
@@ -166,21 +145,44 @@ private fun animatedColorScheme(target: ColorScheme): ColorScheme = target.copy(
     onTertiaryFixedVariant = animatedColor(target.onTertiaryFixedVariant, "onTertiaryFixedVariant"),
 )
 
-private fun captureThemeSnapshot(view: View): ImageBitmap? {
-    if (view.width <= 0 || view.height <= 0) return null
-    return runCatching {
-        val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
-        val canvas = AndroidCanvas(bitmap)
-        view.draw(canvas)
-        bitmap.asImageBitmap()
-    }.getOrNull()
+private fun lerpTextStyle(
+    from: TextStyle,
+    to: TextStyle,
+    progress: Float,
+): TextStyle {
+    val fraction = progress.coerceIn(0f, 1f)
+    fun lerpUnit(start: androidx.compose.ui.unit.TextUnit, end: androidx.compose.ui.unit.TextUnit) =
+        (start.value + (end.value - start.value) * fraction).sp
+    return from.copy(
+        fontFamily = to.fontFamily,
+        fontWeight = to.fontWeight,
+        fontSize = lerpUnit(from.fontSize, to.fontSize),
+        lineHeight = lerpUnit(from.lineHeight, to.lineHeight),
+        letterSpacing = lerpUnit(from.letterSpacing, to.letterSpacing),
+    )
 }
 
-private fun revealRadius(origin: Offset, width: Int, height: Int): Float {
-    val dx = maxOf(origin.x, width - origin.x)
-    val dy = maxOf(origin.y, height - origin.y)
-    return sqrt(dx * dx + dy * dy)
-}
+private fun lerpTypography(
+    from: Typography,
+    to: Typography,
+    progress: Float,
+): Typography = from.copy(
+    displayLarge = lerpTextStyle(from.displayLarge, to.displayLarge, progress),
+    displayMedium = lerpTextStyle(from.displayMedium, to.displayMedium, progress),
+    displaySmall = lerpTextStyle(from.displaySmall, to.displaySmall, progress),
+    headlineLarge = lerpTextStyle(from.headlineLarge, to.headlineLarge, progress),
+    headlineMedium = lerpTextStyle(from.headlineMedium, to.headlineMedium, progress),
+    headlineSmall = lerpTextStyle(from.headlineSmall, to.headlineSmall, progress),
+    titleLarge = lerpTextStyle(from.titleLarge, to.titleLarge, progress),
+    titleMedium = lerpTextStyle(from.titleMedium, to.titleMedium, progress),
+    titleSmall = lerpTextStyle(from.titleSmall, to.titleSmall, progress),
+    bodyLarge = lerpTextStyle(from.bodyLarge, to.bodyLarge, progress),
+    bodyMedium = lerpTextStyle(from.bodyMedium, to.bodyMedium, progress),
+    bodySmall = lerpTextStyle(from.bodySmall, to.bodySmall, progress),
+    labelLarge = lerpTextStyle(from.labelLarge, to.labelLarge, progress),
+    labelMedium = lerpTextStyle(from.labelMedium, to.labelMedium, progress),
+    labelSmall = lerpTextStyle(from.labelSmall, to.labelSmall, progress),
+)
 
 @Composable
 fun MimoTheme(
@@ -199,54 +201,58 @@ fun MimoTheme(
     }
 
     val view = LocalView.current
-    val themeTransition = remember { MimoThemeTransition() }
-    var appliedDesign by remember { mutableStateOf(designLanguage) }
-    var animationsArmed by remember { mutableStateOf(false) }
-    var revealImage by remember { mutableStateOf<ImageBitmap?>(null) }
-    val revealProgress = remember { Animatable(0f) }
-    var revealOrigin by remember { mutableStateOf(Offset.Zero) }
-    var revealMax by remember { mutableStateOf(1f) }
-
-    LaunchedEffect(animateChanges) {
-        if (!animateChanges) {
-            animationsArmed = false
-        } else {
-            delay(120)
-            animationsArmed = true
+    val fontResolver = LocalFontFamilyResolver.current
+    LaunchedEffect(fontResolver) {
+        listOf(Manrope, Unbounded, Handjet).forEach { family ->
+            try {
+                fontResolver.preload(family)
+            } catch (_: Exception) {
+            }
         }
     }
-    LaunchedEffect(designLanguage, animationsArmed) {
-        if (!animationsArmed) {
-            appliedDesign = designLanguage
-            revealImage = null
-            return@LaunchedEffect
-        }
-        if (designLanguage == appliedDesign) return@LaunchedEffect
+    var previousDesign by remember { mutableStateOf(designLanguage) }
+    var previousTypography by remember {
+        mutableStateOf(if (designLanguage == DesignLanguage.NOTHING) NothingTypography else MimoTypography)
+    }
+    val typographyProgress = remember { Animatable(1f) }
 
-        // Let the design card show its selection animation before the
-        // rest of the interface follows it.
-        delay(180)
-        val origin = themeTransition.designOrigin
-            ?: Offset(view.width / 2f, view.height / 2f)
-        themeTransition.designOrigin = null
-        val snapshot = captureThemeSnapshot(view)
-        appliedDesign = designLanguage
-        if (snapshot == null) {
-            revealImage = null
+    val designProgress = if (animateChanges) {
+        val animated by animateFloatAsState(
+            targetValue = if (designLanguage == DesignLanguage.NOTHING) 1f else 0f,
+            animationSpec = tween(ThemeAnimationMillis, easing = FastOutSlowInEasing),
+            label = "designProgress",
+        )
+        animated
+    } else {
+        if (designLanguage == DesignLanguage.NOTHING) 1f else 0f
+    }
+
+    val targetTypography = if (designLanguage == DesignLanguage.NOTHING) {
+        NothingTypography
+    } else {
+        MimoTypography
+    }
+    val typographyInFlight = animateChanges && designLanguage != previousDesign
+    val typography = when {
+        !typographyInFlight && typographyProgress.value >= 1f -> targetTypography
+        typographyInFlight -> previousTypography
+        else -> lerpTypography(previousTypography, targetTypography, typographyProgress.value)
+    }
+    LaunchedEffect(designLanguage, animateChanges) {
+        if (!animateChanges) {
+            previousDesign = designLanguage
+            previousTypography = targetTypography
+            typographyProgress.snapTo(1f)
             return@LaunchedEffect
         }
-        revealOrigin = origin
-        revealMax = revealRadius(origin, view.width, view.height)
-        revealProgress.snapTo(0f)
-        revealImage = snapshot
-        try {
-            revealProgress.animateTo(
-                targetValue = 1f,
-                animationSpec = tween(600, easing = FastOutSlowInEasing),
-            )
-        } finally {
-            revealImage = null
-        }
+        if (designLanguage == previousDesign) return@LaunchedEffect
+        previousDesign = designLanguage
+        typographyProgress.snapTo(0f)
+        typographyProgress.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(ThemeAnimationMillis, easing = FastOutSlowInEasing),
+        )
+        previousTypography = targetTypography
     }
 
     val darkProgress = if (animateChanges) {
@@ -260,7 +266,7 @@ fun MimoTheme(
         if (darkTheme) 1f else 0f
     }
     val targetScheme = when {
-        appliedDesign == DesignLanguage.NOTHING ->
+        designLanguage == DesignLanguage.NOTHING ->
             if (darkTheme) NothingDarkColorScheme else NothingLightColorScheme
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
@@ -269,9 +275,8 @@ fun MimoTheme(
     }
     val baseScheme = if (interfaceBlur) targetScheme.glassSurfaces() else targetScheme
     val colorScheme = if (animateChanges) animatedColorScheme(baseScheme) else baseScheme
-    val typography = if (appliedDesign == DesignLanguage.NOTHING) NothingTypography else MimoTypography
-    val shapes = if (appliedDesign == DesignLanguage.NOTHING) NothingShapes else MimoShapes
-    val motion = if (appliedDesign == DesignLanguage.NOTHING) {
+    val shapes = if (designLanguage == DesignLanguage.NOTHING) NothingShapes else MimoShapes
+    val motion = if (designLanguage == DesignLanguage.NOTHING) {
         MotionScheme.standard()
     } else {
         MotionScheme.expressive()
@@ -289,16 +294,16 @@ fun MimoTheme(
     CompositionLocalProvider(
         LocalMimoDark provides darkTheme,
         LocalMimoDarkProgress provides darkProgress,
+        LocalDesignProgress provides designProgress,
         LocalMimoHaptics provides haptics,
-        LocalThemeTransition provides themeTransition,
-        LocalDesignLanguage provides appliedDesign,
+        LocalDesignLanguage provides designLanguage,
         LocalInterfaceBlur provides interfaceBlur,
-        LocalMimoIcons provides if (appliedDesign == DesignLanguage.NOTHING) {
+        LocalMimoIcons provides if (designLanguage == DesignLanguage.NOTHING) {
             TechnicalMimoIcons
         } else {
             SoftMimoIcons
         },
-        LocalBrowserIcons provides if (appliedDesign == DesignLanguage.NOTHING) {
+        LocalBrowserIcons provides if (designLanguage == DesignLanguage.NOTHING) {
             TechnicalBrowserIcons
         } else {
             SoftBrowserIcons
@@ -313,45 +318,8 @@ fun MimoTheme(
             CompositionLocalProvider(
                 LocalContentColor provides colorScheme.onBackground,
                 LocalTextStyle provides typography.bodyLarge,
-            ) {
-                Box(Modifier.fillMaxSize()) {
-                    content()
-                    revealImage?.let { snapshot ->
-                        Canvas(
-                            Modifier
-                                .fillMaxSize()
-                                .pointerInput(Unit) {
-                                    awaitPointerEventScope {
-                                        while (true) {
-                                            awaitPointerEvent(PointerEventPass.Initial)
-                                                .changes
-                                                .forEach { it.consume() }
-                                        }
-                                    }
-                                },
-                        ) {
-                            val radius = revealMax * revealProgress.value
-                            val oval = Rect(
-                                left = revealOrigin.x - radius,
-                                top = revealOrigin.y - radius,
-                                right = revealOrigin.x + radius,
-                                bottom = revealOrigin.y + radius,
-                            )
-                            val path = Path().apply { addOval(oval) }
-                            clipPath(path, clipOp = ClipOp.Difference) {
-                                drawImage(
-                                    image = snapshot,
-                                    dstOffset = IntOffset.Zero,
-                                    dstSize = IntSize(
-                                        size.width.roundToInt(),
-                                        size.height.roundToInt(),
-                                    ),
-                                )
-                            }
-                        }
-                    }
-                }
-            }
+                content = content,
+            )
         }
     }
 }

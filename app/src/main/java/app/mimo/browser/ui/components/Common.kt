@@ -7,6 +7,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
@@ -56,6 +57,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -71,6 +73,7 @@ import app.mimo.browser.preferences.DesignLanguage
 import app.mimo.browser.ui.LocalMimoHaptics
 import app.mimo.browser.ui.theme.LocalAmbientTint
 import app.mimo.browser.ui.theme.LocalDesignLanguage
+import app.mimo.browser.ui.theme.LocalDesignProgress
 import app.mimo.browser.ui.theme.LocalInterfaceBlur
 import app.mimo.browser.ui.theme.LocalMimoDark
 import app.mimo.browser.ui.theme.LocalMimoDarkProgress
@@ -97,27 +100,27 @@ fun MimoBackdrop(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val darkProgress = LocalMimoDarkProgress.current
+    val designProgress = LocalDesignProgress.current
     val scheme = MaterialTheme.colorScheme
-    val design = LocalDesignLanguage.current
     val blur = LocalInterfaceBlur.current
     val ambient = LocalAmbientTint.current
     val ambientLight = ambient?.luminance() ?: 0.5f
     fun mix(light: Float, dark: Float) = light + (dark - light) * darkProgress
-    val top = if (design == DesignLanguage.NOTHING) scheme.background else backdropTopColor()
-    val bottom = if (design == DesignLanguage.NOTHING) scheme.background else backdropBottomColor()
+    val top = lerp(backdropTopColor(), scheme.background, designProgress)
+    val bottom = lerp(backdropBottomColor(), scheme.background, designProgress)
     val glowPrimary = scheme.primary.copy(alpha = mix(0.10f, 0.16f))
     val glowSecondary = scheme.secondary.copy(alpha = mix(0.08f, 0.12f))
     val glowTertiary = scheme.tertiary.copy(alpha = mix(0.07f, 0.12f))
     Box(modifier = modifier.fillMaxSize()) {
         Canvas(Modifier.fillMaxSize()) {
             drawRect(Brush.verticalGradient(listOf(top, bottom)))
-            if (design == DesignLanguage.NOTHING) {
+            if (designProgress > 0.01f) {
                 val step = 26.dp.toPx()
                 val dot = scheme.onBackground.copy(
                     alpha = mix(
                         0.055f + 0.040f * (1f - ambientLight),
                         0.085f + 0.035f * ambientLight,
-                    ),
+                    ) * designProgress,
                 )
                 var x = step / 2f
                 while (x < size.width) {
@@ -128,10 +131,15 @@ fun MimoBackdrop(
                     }
                     x += step
                 }
-            } else {
+            }
+            if (designProgress < 0.99f) {
+                val expressiveFade = 1f - designProgress
                 drawCircle(
                     brush = Brush.radialGradient(
-                        colors = listOf(glowPrimary, Color.Transparent),
+                        colors = listOf(
+                            glowPrimary.copy(alpha = glowPrimary.alpha * expressiveFade),
+                            Color.Transparent,
+                        ),
                         center = Offset(size.width * 0.08f, size.height * 0.04f),
                         radius = size.width * 0.95f,
                     ),
@@ -140,7 +148,10 @@ fun MimoBackdrop(
                 )
                 drawCircle(
                     brush = Brush.radialGradient(
-                        colors = listOf(glowSecondary, Color.Transparent),
+                        colors = listOf(
+                            glowSecondary.copy(alpha = glowSecondary.alpha * expressiveFade),
+                            Color.Transparent,
+                        ),
                         center = Offset(size.width * 0.96f, size.height * 0.18f),
                         radius = size.width * 0.75f,
                     ),
@@ -149,7 +160,10 @@ fun MimoBackdrop(
                 )
                 drawCircle(
                     brush = Brush.radialGradient(
-                        colors = listOf(glowTertiary, Color.Transparent),
+                        colors = listOf(
+                            glowTertiary.copy(alpha = glowTertiary.alpha * expressiveFade),
+                            Color.Transparent,
+                        ),
                         center = Offset(size.width * 0.16f, size.height * 0.92f),
                         radius = size.width * 0.85f,
                     ),
@@ -631,31 +645,37 @@ fun SiteBadge(
 ) {
     val dark = LocalMimoDark.current
     val design = LocalDesignLanguage.current
+    val designProgress = LocalDesignProgress.current
+    val scheme = MaterialTheme.colorScheme
     val palette = if (dark) DarkBadges else LightBadges
     val pair = palette[UrlKit.paletteIndex(url).mod(palette.size)]
     val badgeBackground by animateColorAsState(
-        targetValue = pair.first,
-        animationSpec = tween(420, easing = FastOutSlowInEasing),
+        targetValue = if (design == DesignLanguage.NOTHING) {
+            scheme.surfaceContainerHigh
+        } else {
+            pair.first
+        },
+        animationSpec = tween(360, easing = FastOutSlowInEasing),
         label = "badgeBackground",
     )
     val badgeContent by animateColorAsState(
-        targetValue = pair.second,
-        animationSpec = tween(420, easing = FastOutSlowInEasing),
+        targetValue = if (design == DesignLanguage.NOTHING) {
+            scheme.onSurface
+        } else {
+            pair.second
+        },
+        animationSpec = tween(360, easing = FastOutSlowInEasing),
         label = "badgeContent",
     )
-    val shape = if (design == DesignLanguage.NOTHING) {
-        RoundedCornerShape(6.dp)
-    } else {
-        RoundedCornerShape(size * 0.34f)
-    }
+    val corner by animateDpAsState(
+        targetValue = if (design == DesignLanguage.NOTHING) 6.dp else size * 0.34f,
+        animationSpec = tween(360, easing = FastOutSlowInEasing),
+        label = "badgeCorner",
+    )
     Surface(
         modifier = modifier.size(size),
-        shape = shape,
-        color = if (design == DesignLanguage.NOTHING) {
-            MaterialTheme.colorScheme.surfaceContainerHigh
-        } else {
-            badgeBackground
-        },
+        shape = RoundedCornerShape(corner),
+        color = badgeBackground,
     ) {
         Box(contentAlignment = Alignment.Center) {
             if (favicon != null) {
@@ -670,14 +690,10 @@ fun SiteBadge(
             } else {
                 Text(
                     text = UrlKit.monogram(url),
-                    fontFamily = if (design == DesignLanguage.NOTHING) FontFamily.Monospace else Unbounded,
+                    fontFamily = if (designProgress < 0.5f) Unbounded else FontFamily.Monospace,
                     fontWeight = FontWeight.Bold,
                     fontSize = (size.value * 0.38f).sp,
-                    color = if (design == DesignLanguage.NOTHING) {
-                        MaterialTheme.colorScheme.onSurface
-                    } else {
-                        badgeContent
-                    },
+                    color = badgeContent,
                 )
             }
         }

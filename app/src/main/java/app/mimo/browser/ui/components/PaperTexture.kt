@@ -10,8 +10,7 @@ import androidx.compose.ui.graphics.ImageShader
 import androidx.compose.ui.graphics.ShaderBrush
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.asImageBitmap
-import app.mimo.browser.preferences.DesignLanguage
-import app.mimo.browser.ui.theme.LocalDesignLanguage
+import app.mimo.browser.ui.theme.LocalDesignProgress
 import app.mimo.browser.ui.theme.LocalMimoDarkProgress
 import kotlin.random.Random
 
@@ -25,8 +24,8 @@ fun PaperGrain(
     modifier: Modifier = Modifier,
     alpha: Float = 0.55f,
 ) {
-    if (LocalDesignLanguage.current == DesignLanguage.NOTHING) return
     val darkProgress = LocalMimoDarkProgress.current
+    val designProgress = LocalDesignProgress.current
     val lightImage = remember { grainImage(false) }
     val darkImage = remember { grainImage(true) }
     val lightBrush = remember(lightImage) {
@@ -36,8 +35,9 @@ fun PaperGrain(
         ShaderBrush(ImageShader(darkImage, TileMode.Repeated, TileMode.Repeated))
     }
     Canvas(modifier) {
-        drawRect(brush = lightBrush, alpha = alpha * (1f - darkProgress))
-        drawRect(brush = darkBrush, alpha = alpha * darkProgress)
+        val designFade = 1f - designProgress
+        drawRect(brush = lightBrush, alpha = alpha * (1f - darkProgress) * designFade)
+        drawRect(brush = darkBrush, alpha = alpha * darkProgress * designFade)
     }
 }
 
