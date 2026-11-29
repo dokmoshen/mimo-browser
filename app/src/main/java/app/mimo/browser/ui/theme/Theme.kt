@@ -1,13 +1,16 @@
 package app.mimo.browser.ui.theme
 
 import android.app.Activity
+import android.graphics.Bitmap
+import android.graphics.Canvas as AndroidCanvas
 import android.os.Build
+import android.view.View
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.background
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -30,16 +33,27 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.ClipOp
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
+import kotlin.math.roundToInt
+import kotlin.math.sqrt
+import kotlinx.coroutines.delay
 import app.mimo.browser.preferences.DesignLanguage
 import app.mimo.browser.ui.LocalMimoHaptics
 import app.mimo.browser.ui.MimoHaptics
@@ -54,6 +68,12 @@ val LocalMimoDark = staticCompositionLocalOf { false }
 val LocalMimoDarkProgress = staticCompositionLocalOf { 0f }
 val LocalDesignLanguage = staticCompositionLocalOf { DesignLanguage.EXPRESSIVE }
 val LocalInterfaceBlur = staticCompositionLocalOf { true }
+
+class MimoThemeTransition {
+    var designOrigin by mutableStateOf<Offset?>(null)
+}
+
+val LocalThemeTransition = staticCompositionLocalOf { MimoThemeTransition() }
 
 /** The dominant tint of the visible content, used for ambient background light. */
 val LocalAmbientTint = staticCompositionLocalOf<Color?> { null }
@@ -146,6 +166,22 @@ private fun animatedColorScheme(target: ColorScheme): ColorScheme = target.copy(
     onTertiaryFixedVariant = animatedColor(target.onTertiaryFixedVariant, "onTertiaryFixedVariant"),
 )
 
+private fun captureThemeSnapshot(view: View): ImageBitmap? {
+    if (view.width <= 0 || view.height <= 0) return null
+    return runCatching {
+        val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+        val canvas = AndroidCanvas(bitmap)
+        view.draw(canvas)
+        bitmap.asImageBitmap()
+    }.getOrNull()
+}
+
+private fun revealRadius(origin: Offset, width: Int, height: Int): Float {
+    val dx = maxOf(origin.x, width - origin.x)
+    val dy = maxOf(origin.y, height - origin.y)
+    return sqrt(dx * dx + dy * dy)
+}
+
 @Composable
 fun MimoTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
@@ -162,38 +198,55 @@ fun MimoTheme(
         MimoHaptics(hapticFeedback, hapticsEnabled)
     }
 
+    val view = LocalView.current
+    val themeTransition = remember { MimoThemeTransition() }
     var appliedDesign by remember { mutableStateOf(designLanguage) }
-    val designScrim = remember { Animatable(0f) }
-    var designTransition by remember { mutableStateOf(false) }
-    LaunchedEffect(designLanguage, animateChanges) {
+    var animationsArmed by remember { mutableStateOf(false) }
+    var revealImage by remember { mutableStateOf<ImageBitmap?>(null) }
+    val revealProgress = remember { Animatable(0f) }
+    var revealOrigin by remember { mutableStateOf(Offset.Zero) }
+    var revealMax by remember { mutableStateOf(1f) }
+
+    LaunchedEffect(animateChanges) {
         if (!animateChanges) {
+            animationsArmed = false
+        } else {
+            delay(120)
+            animationsArmed = true
+        }
+    }
+    LaunchedEffect(designLanguage, animationsArmed) {
+        if (!animationsArmed) {
             appliedDesign = designLanguage
-            designScrim.snapTo(0f)
-            designTransition = false
+            revealImage = null
             return@LaunchedEffect
         }
-        if (designLanguage == appliedDesign) {
-            if (designScrim.value > 0f) {
-                designTransition = true
-                designScrim.animateTo(
-                    targetValue = 0f,
-                    animationSpec = tween(220, easing = FastOutSlowInEasing),
-                )
-                designTransition = false
-            }
-            return@LaunchedEffect
-        }
-        designTransition = true
-        designScrim.animateTo(
-            targetValue = 1f,
-            animationSpec = tween(180, easing = FastOutSlowInEasing),
-        )
+        if (designLanguage == appliedDesign) return@LaunchedEffect
+
+        // Let the design card show its selection animation before the
+        // rest of the interface follows it.
+        delay(180)
+        val origin = themeTransition.designOrigin
+            ?: Offset(view.width / 2f, view.height / 2f)
+        themeTransition.designOrigin = null
+        val snapshot = captureThemeSnapshot(view)
         appliedDesign = designLanguage
-        designScrim.animateTo(
-            targetValue = 0f,
-            animationSpec = tween(300, easing = FastOutSlowInEasing),
-        )
-        designTransition = false
+        if (snapshot == null) {
+            revealImage = null
+            return@LaunchedEffect
+        }
+        revealOrigin = origin
+        revealMax = revealRadius(origin, view.width, view.height)
+        revealProgress.snapTo(0f)
+        revealImage = snapshot
+        try {
+            revealProgress.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(600, easing = FastOutSlowInEasing),
+            )
+        } finally {
+            revealImage = null
+        }
     }
 
     val darkProgress = if (animateChanges) {
@@ -223,7 +276,6 @@ fun MimoTheme(
     } else {
         MotionScheme.expressive()
     }
-    val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as? Activity)?.window ?: return@SideEffect
@@ -238,6 +290,7 @@ fun MimoTheme(
         LocalMimoDark provides darkTheme,
         LocalMimoDarkProgress provides darkProgress,
         LocalMimoHaptics provides haptics,
+        LocalThemeTransition provides themeTransition,
         LocalDesignLanguage provides appliedDesign,
         LocalInterfaceBlur provides interfaceBlur,
         LocalMimoIcons provides if (appliedDesign == DesignLanguage.NOTHING) {
@@ -263,12 +316,10 @@ fun MimoTheme(
             ) {
                 Box(Modifier.fillMaxSize()) {
                     content()
-                    if (designTransition) {
-                        Box(
+                    revealImage?.let { snapshot ->
+                        Canvas(
                             Modifier
                                 .fillMaxSize()
-                                .graphicsLayer { alpha = designScrim.value }
-                                .background(colorScheme.background.copy(alpha = 1f))
                                 .pointerInput(Unit) {
                                     awaitPointerEventScope {
                                         while (true) {
@@ -278,7 +329,26 @@ fun MimoTheme(
                                         }
                                     }
                                 },
-                        )
+                        ) {
+                            val radius = revealMax * revealProgress.value
+                            val oval = Rect(
+                                left = revealOrigin.x - radius,
+                                top = revealOrigin.y - radius,
+                                right = revealOrigin.x + radius,
+                                bottom = revealOrigin.y + radius,
+                            )
+                            val path = Path().apply { addOval(oval) }
+                            clipPath(path, clipOp = ClipOp.Difference) {
+                                drawImage(
+                                    image = snapshot,
+                                    dstOffset = IntOffset.Zero,
+                                    dstSize = IntSize(
+                                        size.width.roundToInt(),
+                                        size.height.roundToInt(),
+                                    ),
+                                )
+                            }
+                        }
                     }
                 }
             }
