@@ -26,11 +26,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -50,14 +50,12 @@ import app.mimo.browser.ui.components.MimoLogo
 import app.mimo.browser.ui.components.pressScale
 import app.mimo.browser.ui.components.staggeredReveal
 import app.mimo.browser.ui.theme.Unbounded
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.launch
 
 @Composable
 fun BrowserHomeScreen(
     onOpenOmnibox: () -> Unit,
     omniboxOpen: Boolean,
-    omniboxReturnHome: Boolean,
+    onSearchBoundsChanged: (Rect?) -> Unit = {},
     tabCount: Int,
     isPrivate: Boolean,
     startAtTop: Boolean = false,
@@ -65,32 +63,14 @@ fun BrowserHomeScreen(
     onNewPrivateTab: () -> Unit,
 ) {
     val density = LocalDensity.current
-    val scope = rememberCoroutineScope()
     val returning = remember { startAtTop }
     val flight = remember { Animatable(if (returning) 1f else 0f) }
-    var flightJob by remember { mutableStateOf<Job?>(null) }
     var searchBounds by remember { mutableStateOf<Rect?>(null) }
     val statusBarTop = WindowInsets.statusBars.getTop(density).toFloat()
-
-    fun flyToTop() {
-        if (flightJob != null) return
-        flightJob = scope.launch {
-            flight.snapTo(0f)
-            flight.animateTo(
-                targetValue = 1f,
-                animationSpec = tween(
-                    durationMillis = 380,
-                    easing = FastOutSlowInEasing,
-                ),
-            )
-            onOpenOmnibox()
-        }
-    }
+    val searchAlpha = if (omniboxOpen) 0f else 1f
 
     LaunchedEffect(Unit) {
         if (!returning || flight.value == 0f) return@LaunchedEffect
-        flightJob?.cancel()
-        flightJob = null
         flight.animateTo(
             targetValue = 0f,
             animationSpec = tween(
@@ -100,17 +80,8 @@ fun BrowserHomeScreen(
         )
     }
 
-    LaunchedEffect(omniboxOpen, omniboxReturnHome) {
-        if (omniboxOpen || !omniboxReturnHome || flight.value == 0f) return@LaunchedEffect
-        flightJob?.cancel()
-        flightJob = null
-        flight.animateTo(
-            targetValue = 0f,
-            animationSpec = tween(
-                durationMillis = 320,
-                easing = FastOutSlowInEasing,
-            ),
-        )
+    DisposableEffect(Unit) {
+        onDispose { onSearchBoundsChanged(null) }
     }
 
     MimoBackdrop {
@@ -201,11 +172,15 @@ fun BrowserHomeScreen(
                         if (returning) Modifier
                         else Modifier.staggeredReveal(index = 2, offsetY = 24.dp),
                     )
-                    .onGloballyPositioned { searchBounds = it.boundsInRoot() }
+                    .onGloballyPositioned {
+                        val bounds = it.boundsInRoot()
+                        searchBounds = bounds
+                        onSearchBoundsChanged(bounds)
+                    }
                     .graphicsLayer {
                         val progress = flight.value
                         val bounds = searchBounds
-                        alpha = if (bounds == null) 0f else 1f
+                        alpha = searchAlpha * (if (bounds == null) 0f else 1f)
                         if (bounds != null && bounds.width > 0f && bounds.height > 0f) {
                             val targetWidth = bounds.width + 24.dp.toPx()
                             val targetCenterX = bounds.center.x
@@ -218,7 +193,7 @@ fun BrowserHomeScreen(
                         transformOrigin = TransformOrigin(0.5f, 0.5f)
                     },
             ) {
-                HomeSearchBar(onClick = ::flyToTop)
+                HomeSearchBar(onClick = onOpenOmnibox)
             }
         }
 

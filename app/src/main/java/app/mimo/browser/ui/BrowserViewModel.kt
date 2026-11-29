@@ -62,6 +62,11 @@ data class OmniboxSuggestion(
     val url: String,
 )
 
+data class OmniboxNavigation(
+    val targetUrl: String,
+    val fromUrl: String,
+)
+
 private data class SavedTabsState(val urls: List<String>, val activeUrl: String?)
 
 @OptIn(FlowPreview::class)
@@ -82,7 +87,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     val destination = MutableStateFlow<Destination>(Destination.Browser)
     val libraryTab = MutableStateFlow(LibraryTab.BOOKMARKS)
     val omniboxOpen = MutableStateFlow(false)
-    val omniboxReturnHome = MutableStateFlow(false)
+    val omniboxNavigation = MutableStateFlow<OmniboxNavigation?>(null)
     val tabsOpen = MutableStateFlow(false)
     val menuOpen = MutableStateFlow(false)
     val omniboxQuery = MutableStateFlow("")
@@ -297,8 +302,6 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun openSuggestion(suggestion: OmniboxSuggestion) {
-        omniboxQuery.value = ""
-        closeOmnibox()
         val target = if (
             suggestion.kind == SuggestionKind.SEARCH &&
             settings.value.searchEngine == SearchEngine.DUCKDUCKGO
@@ -307,30 +310,50 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         } else {
             suggestion.url
         }
-        engine.openUrl(target)
-        destination.value = Destination.Browser
+        navigateFromOmnibox(target)
     }
 
     fun submitOmnibox() {
         val raw = omniboxQuery.value.trim()
         if (raw.isEmpty()) return
-        val target = UrlKit.toNavigationUrl(raw, settings.value.searchEngine)
-        omniboxQuery.value = ""
-        closeOmnibox(returnHome = UrlKit.isHome(target))
+        navigateFromOmnibox(UrlKit.toNavigationUrl(raw, settings.value.searchEngine))
+    }
+
+    fun openFromOmnibox(url: String) {
+        if (!UrlKit.isHttp(url)) return
+        navigateFromOmnibox(url)
+    }
+
+    private fun navigateFromOmnibox(target: String) {
+        val fromUrl = activeState.value?.url.orEmpty()
+        if (UrlKit.isHome(target)) {
+            engine.goHome()
+            destination.value = Destination.Browser
+            omniboxNavigation.value = null
+            omniboxOpen.value = false
+            omniboxQuery.value = ""
+            return
+        }
+        omniboxNavigation.value = OmniboxNavigation(targetUrl = target, fromUrl = fromUrl)
         engine.openUrl(target)
         destination.value = Destination.Browser
     }
 
+    fun finishOmniboxNavigation() {
+        omniboxOpen.value = false
+        omniboxQuery.value = ""
+    }
+
     fun openOmnibox(prefill: String? = null) {
-        omniboxReturnHome.value = false
+        omniboxNavigation.value = null
         omniboxQuery.value = prefill.orEmpty()
         menuOpen.value = false
         tabsOpen.value = false
         omniboxOpen.value = true
     }
 
-    fun closeOmnibox(returnHome: Boolean = false) {
-        omniboxReturnHome.value = returnHome
+    fun closeOmnibox() {
+        omniboxNavigation.value = null
         omniboxOpen.value = false
         omniboxQuery.value = ""
     }
@@ -361,7 +384,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     fun closeOverlays() {
         menuOpen.value = false
         tabsOpen.value = false
-        omniboxReturnHome.value = false
+        omniboxNavigation.value = null
         omniboxOpen.value = false
     }
 

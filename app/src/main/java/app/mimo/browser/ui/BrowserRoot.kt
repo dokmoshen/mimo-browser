@@ -166,7 +166,7 @@ private fun BrowserRootContent(
     val libraryTab by viewModel.libraryTab.collectAsStateWithLifecycle()
     val libraryQuery by viewModel.libraryQuery.collectAsStateWithLifecycle()
     val omniboxOpen by viewModel.omniboxOpen.collectAsStateWithLifecycle()
-    val omniboxReturnHome by viewModel.omniboxReturnHome.collectAsStateWithLifecycle()
+    val omniboxNavigation by viewModel.omniboxNavigation.collectAsStateWithLifecycle()
     val tabsOpen by viewModel.tabsOpen.collectAsStateWithLifecycle()
     val menuOpen by viewModel.menuOpen.collectAsStateWithLifecycle()
     val omniboxQuery by viewModel.omniboxQuery.collectAsStateWithLifecycle()
@@ -189,7 +189,30 @@ private fun BrowserRootContent(
     val dockVisible = destination == Destination.Browser && !omniboxOpen && !tabsOpen
     var addressBarBounds by remember { mutableStateOf<Rect?>(null) }
     var dockBounds by remember { mutableStateOf<Rect?>(null) }
+    var homeSearchBounds by remember { mutableStateOf<Rect?>(null) }
     var holdPageBlur by remember { mutableStateOf(false) }
+    LaunchedEffect(
+        omniboxOpen,
+        omniboxNavigation,
+        activeState?.url,
+        activeState?.isLoading,
+    ) {
+        if (!omniboxOpen) return@LaunchedEffect
+        val navigation = omniboxNavigation ?: return@LaunchedEffect
+        val state = activeState ?: return@LaunchedEffect
+        if (state.isHome) return@LaunchedEffect
+        if (state.url == navigation.fromUrl && !state.isLoading) return@LaunchedEffect
+        kotlinx.coroutines.delay(160)
+        viewModel.finishOmniboxNavigation()
+    }
+    LaunchedEffect(omniboxOpen, omniboxNavigation?.targetUrl) {
+        if (!omniboxOpen) return@LaunchedEffect
+        val navigation = omniboxNavigation ?: return@LaunchedEffect
+        kotlinx.coroutines.delay(2200)
+        if (omniboxNavigation?.targetUrl == navigation.targetUrl) {
+            viewModel.finishOmniboxNavigation()
+        }
+    }
     LaunchedEffect(menuOpen, activeState?.isHome) {
         if (menuOpen) {
             holdPageBlur = true
@@ -331,7 +354,7 @@ private fun BrowserRootContent(
         when {
             fullscreen != null -> viewModel.exitFullscreen()
             jsDialog != null -> viewModel.dismissJsDialog()
-            omniboxOpen -> viewModel.closeOmnibox(returnHome = true)
+            omniboxOpen -> viewModel.closeOmnibox()
             tabsOpen -> viewModel.tabsOpen.value = false
             menuOpen -> viewModel.menuOpen.value = false
             destination != Destination.Browser -> viewModel.backToBrowser()
@@ -364,7 +387,6 @@ private fun BrowserRootContent(
             state = activeState,
             bookmarked = bookmarked,
             omniboxOpen = omniboxOpen,
-            omniboxReturnHome = omniboxReturnHome,
             nativeSearch = nativeSearch,
             tabCount = tabs.size,
             onOpenOmnibox = { viewModel.openOmnibox() },
@@ -381,6 +403,7 @@ private fun BrowserRootContent(
             onOpenSearchFallback = { viewModel.openWebSearchFallback() },
             onGoBack = { viewModel.goBack() },
             onAddressBarBounds = { addressBarBounds = it },
+            onHomeSearchBounds = { homeSearchBounds = it },
             onReload = { viewModel.reload() },
             onStop = { viewModel.stop() },
             onBookmark = { viewModel.toggleBookmark() },
@@ -561,17 +584,20 @@ private fun BrowserRootContent(
 
         AnimatedVisibility(
             visible = omniboxOpen,
-            enter = fadeIn(tween(150)),
+            enter = fadeIn(tween(0)),
             exit = fadeOut(tween(160)),
         ) {
             BrowserOmnibox(
                 query = omniboxQuery,
                 suggestions = suggestions,
+                navigation = omniboxNavigation,
+                tabCount = tabs.size,
+                homeBounds = homeSearchBounds.takeIf { activeState?.isHome == true },
                 onQueryChange = { viewModel.omniboxQuery.value = it },
                 onSubmit = { viewModel.submitOmnibox() },
                 onOpenSuggestion = { viewModel.openSuggestion(it) },
-                onOpenUrl = { viewModel.openUrl(it) },
-                onClose = { viewModel.closeOmnibox(returnHome = true) },
+                onOpenUrl = { viewModel.openFromOmnibox(it) },
+                onClose = { viewModel.closeOmnibox() },
             )
         }
 
