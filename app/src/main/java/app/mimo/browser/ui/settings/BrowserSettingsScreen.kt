@@ -15,19 +15,22 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -51,9 +54,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -73,8 +80,11 @@ import app.mimo.browser.ui.components.MimoIcons
 import app.mimo.browser.ui.components.MimoLogo
 import app.mimo.browser.ui.components.MimoScreenHeader
 import app.mimo.browser.ui.components.SectionHeader
+import app.mimo.browser.ui.components.backdropBottomColor
+import app.mimo.browser.ui.components.backdropTopColor
 import app.mimo.browser.ui.components.pressScale
 import app.mimo.browser.ui.displayName
+import app.mimo.browser.ui.theme.LocalDesignProgress
 import app.mimo.browser.ui.theme.LocalMimoTextAlpha
 import app.mimo.browser.ui.util.pluralRu
 import app.mimo.browser.data.HistoryEntity
@@ -243,22 +253,28 @@ fun BrowserSettingsScreen(
     }
 
     MimoBackdrop {
-        Column(
-            Modifier
-                .fillMaxSize()
-                .statusBarsPadding()
-                .navigationBarsPadding(),
-        ) {
-            MimoScreenHeader(
-                title = "Настройки",
-                subtitle = "тёплый браузер — ваши правила",
-                onBack = onBack,
-            )
+        val density = LocalDensity.current
+        val statusTop = with(density) {
+            WindowInsets.statusBars.getTop(density).toDp()
+        }
+        val navBottom = with(density) {
+            WindowInsets.navigationBars.getBottom(density).toDp()
+        }
+        val headerHeight = statusTop + 56.dp
+        val designProgress = LocalDesignProgress.current
+        val topBase = lerp(backdropTopColor(), MaterialTheme.colorScheme.background, designProgress)
+        val bottomBase = lerp(backdropBottomColor(), MaterialTheme.colorScheme.background, designProgress)
+        Box(Modifier.fillMaxSize()) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp),
+                    .padding(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = headerHeight + 4.dp,
+                        bottom = navBottom + 24.dp,
+                    ),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Spacer(Modifier.height(4.dp))
@@ -402,6 +418,42 @@ fun BrowserSettingsScreen(
                 )
                 Spacer(Modifier.height(24.dp))
             }
+            Box(
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .height(headerHeight + 18.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            0f to topBase.copy(alpha = 0.96f),
+                            0.55f to topBase.copy(alpha = 0.90f),
+                            0.78f to topBase.copy(alpha = 0.82f),
+                            1f to Color.Transparent,
+                        ),
+                    ),
+            )
+            MimoScreenHeader(
+                title = "Настройки",
+                subtitle = "тёплый браузер — ваши правила",
+                onBack = onBack,
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .statusBarsPadding(),
+            )
+            Box(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(navBottom + 28.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                Color.Transparent,
+                                bottomBase.copy(alpha = 0.92f),
+                            ),
+                        ),
+                    ),
+            )
         }
     }
 
