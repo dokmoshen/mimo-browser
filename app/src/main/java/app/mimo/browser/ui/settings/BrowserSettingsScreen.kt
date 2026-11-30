@@ -62,6 +62,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import app.mimo.browser.BuildConfig
@@ -276,10 +277,9 @@ fun BrowserSettingsScreen(
                         top = headerHeight + 4.dp,
                         bottom = navBottom + 24.dp,
                     ),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Spacer(Modifier.height(4.dp))
-                SectionHeader("Оформление")
+                SettingsChapter("01", "Оформление", "Тема, цвет и материал")
                 SettingsCard {
                     Text(
                         "Тема",
@@ -324,7 +324,7 @@ fun BrowserSettingsScreen(
                         icon = MimoIcons.BlurOn,
                     )
                 }
-                SectionHeader("Язык дизайна")
+                SettingsChapter("02", "Язык дизайна", "Характер интерфейса")
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -344,7 +344,7 @@ fun BrowserSettingsScreen(
                         modifier = Modifier.weight(1f),
                     )
                 }
-                SectionHeader("Просмотр")
+                SettingsChapter("03", "Просмотр", "Поиск и поведение страниц")
                 SettingsCard {
                     Text(
                         "Поиск по умолчанию",
@@ -384,7 +384,7 @@ fun BrowserSettingsScreen(
                         icon = BrowserIcons.Desktop,
                     )
                 }
-                SectionHeader("Данные")
+                SettingsChapter("04", "Данные", "История, закладки и файлы")
                 SettingsCard {
                     SettingActionRow(
                         title = "История",
@@ -411,7 +411,7 @@ fun BrowserSettingsScreen(
                         onClick = { clearTarget = ClearTarget.WEB_DATA },
                     )
                 }
-                SectionHeader("О приложении")
+                SettingsChapter("05", "О приложении", "Версия и обновления")
                 AboutCard(
                     checking = updateChecking,
                     status = updateStatus,
@@ -512,6 +512,40 @@ fun BrowserSettingsScreen(
                 updateInstallAllowed = false
                 UpdateChecker.openInstallSettings(context)
             },
+        )
+    }
+}
+
+@Composable
+private fun SettingsChapter(
+    number: String,
+    title: String,
+    subtitle: String,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 4.dp, end = 4.dp, top = 22.dp, bottom = 4.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                number,
+                style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp),
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            Spacer(Modifier.width(10.dp))
+            Text(
+                title,
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
+        Spacer(Modifier.height(2.dp))
+        Text(
+            subtitle,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
