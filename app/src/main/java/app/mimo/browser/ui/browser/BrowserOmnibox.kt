@@ -638,8 +638,8 @@ private fun SuggestionRow(
                         Surface(
                             modifier = Modifier.size(40.dp),
                             shape = CircleShape,
-                            color = MaterialTheme.colorScheme.secondaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(BrowserIcons.Globe, contentDescription = null, modifier = Modifier.size(20.dp))
@@ -688,7 +688,7 @@ private fun SuggestionRow(
                             Icon(
                                 BrowserIcons.StarFilled,
                                 contentDescription = null,
-                                tint = MaterialTheme.colorScheme.secondary,
+                                tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(10.dp),
                             )
                             Spacer(Modifier.width(4.dp))

@@ -701,28 +701,6 @@ fun BrowserEmptyState(
     }
 }
 
-private val LightBadges = listOf(
-    Color(0xFFDDE9D2) to Color(0xFF2C3A27),
-    Color(0xFFF7DCDA) to Color(0xFF43292A),
-    Color(0xFFCFEAE3) to Color(0xFF1F3A34),
-    Color(0xFFF6E9B8) to Color(0xFF3E381E),
-    Color(0xFFD7E7F5) to Color(0xFF233345),
-    Color(0xFFFBE1CC) to Color(0xFF483120),
-    Color(0xFFE1E1F7) to Color(0xFF302E50),
-    Color(0xFFEFDCF2) to Color(0xFF3C2D41),
-)
-
-private val DarkBadges = listOf(
-    Color(0xFF2C3A27) to Color(0xFFDDE9D2),
-    Color(0xFF43292A) to Color(0xFFF7DCDA),
-    Color(0xFF1F3A34) to Color(0xFFCFEAE3),
-    Color(0xFF3E381E) to Color(0xFFF6E9B8),
-    Color(0xFF233345) to Color(0xFFD7E7F5),
-    Color(0xFF483120) to Color(0xFFFBE1CC),
-    Color(0xFF302E50) to Color(0xFFE1E1F7),
-    Color(0xFF3C2D41) to Color(0xFFEFDCF2),
-)
-
 @Composable
 fun SiteBadge(
     url: String,
@@ -730,19 +708,12 @@ fun SiteBadge(
     favicon: Bitmap? = null,
     size: Dp = 40.dp,
 ) {
-    val dark = LocalMimoDark.current
     val design = LocalDesignLanguage.current
     val designProgress = LocalDesignProgress.current
     val textAlpha = LocalMimoTextAlpha.current
     val scheme = MaterialTheme.colorScheme
-    val palette = if (dark) DarkBadges else LightBadges
-    val pair = palette[UrlKit.paletteIndex(url).mod(palette.size)]
     val badgeBackground by animateColorAsState(
-        targetValue = if (design == DesignLanguage.NOTHING) {
-            scheme.surfaceContainerHigh
-        } else {
-            pair.first
-        },
+        targetValue = scheme.surfaceContainerHigh,
         animationSpec = tween(360, easing = FastOutSlowInEasing),
         label = "badgeBackground",
     )
@@ -750,7 +721,7 @@ fun SiteBadge(
         targetValue = if (design == DesignLanguage.NOTHING) {
             scheme.onSurface
         } else {
-            pair.second
+            scheme.primary
         },
         animationSpec = tween(360, easing = FastOutSlowInEasing),
         label = "badgeContent",

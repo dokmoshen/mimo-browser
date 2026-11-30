@@ -239,7 +239,6 @@ private fun TabCard(
         shadowElevation = elevation,
     ) {
         val orbitPrimary = MaterialTheme.colorScheme.primary
-        val orbitSecondary = MaterialTheme.colorScheme.secondary
         Box(Modifier.fillMaxSize()) {
             // Decorative orbit in the corner.
             androidx.compose.foundation.Canvas(
@@ -253,7 +252,7 @@ private fun TabCard(
                     radius = size.minDimension * 0.45f,
                 )
                 drawArc(
-                    color = orbitSecondary.copy(alpha = 0.35f),
+                    color = orbitPrimary.copy(alpha = 0.30f),
                     startAngle = 150f,
                     sweepAngle = 220f,
                     useCenter = false,

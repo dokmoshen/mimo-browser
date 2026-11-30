@@ -337,7 +337,7 @@ fun BrowserAddressBar(
                         modifier = Modifier.size(38.dp),
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            val sparkColor = MaterialTheme.colorScheme.secondary
+                            val sparkColor = MaterialTheme.colorScheme.primary
                             if (sparkle.value > 0f) {
                                 Canvas(Modifier.size(32.dp)) {
                                     val progress = sparkle.value
@@ -358,7 +358,7 @@ fun BrowserAddressBar(
                                 if (bookmarked) BrowserIcons.StarFilled else BrowserIcons.Star,
                                 contentDescription = "Закладка",
                                 tint = if (bookmarked) {
-                                    MaterialTheme.colorScheme.secondary
+                                    MaterialTheme.colorScheme.primary
                                 } else {
                                     MaterialTheme.colorScheme.onSurface
                                 },

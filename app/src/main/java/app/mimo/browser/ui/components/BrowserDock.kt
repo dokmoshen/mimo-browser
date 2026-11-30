@@ -962,8 +962,8 @@ private fun MenuRow(
             .fillMaxWidth()
             .height(38.dp),
         shape = RoundedCornerShape(15.dp),
-        color = if (checked) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
-        contentColor = if (checked) MaterialTheme.colorScheme.onSecondaryContainer
+        color = if (checked) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
+        contentColor = if (checked) MaterialTheme.colorScheme.onPrimaryContainer
         else MaterialTheme.colorScheme.onSurface,
     ) {
         Row(
@@ -979,7 +979,7 @@ private fun MenuRow(
                         scaleX = iconScale
                         scaleY = iconScale
                     },
-                tint = if (checked) MaterialTheme.colorScheme.onSecondaryContainer
+                tint = if (checked) MaterialTheme.colorScheme.onPrimaryContainer
                 else MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.width(12.dp))

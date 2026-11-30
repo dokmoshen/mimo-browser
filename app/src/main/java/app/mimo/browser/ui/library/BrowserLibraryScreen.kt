@@ -440,7 +440,7 @@ private fun BookmarksContent(
                         Icon(
                             BrowserIcons.StarFilled,
                             contentDescription = "Удалить закладку",
-                            tint = MaterialTheme.colorScheme.secondary,
+                            tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(18.dp),
                         )
                     }

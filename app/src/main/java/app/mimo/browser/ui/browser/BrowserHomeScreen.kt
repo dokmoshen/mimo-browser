@@ -511,8 +511,8 @@ private fun HomeSearchBar(onClick: () -> Unit) {
             )
             Surface(
                 shape = CircleShape,
-                color = MaterialTheme.colorScheme.secondaryContainer,
-                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(36.dp),
             ) {
                 Box(contentAlignment = Alignment.Center) {
@@ -719,7 +719,6 @@ private fun RecentSitesRow(
                 sites.take(3).forEachIndexed { index, site ->
                     RecentSiteCard(
                         site = site,
-                        index = index,
                         onOpen = onOpen,
                         modifier = Modifier
                             .width(cardWidth)
@@ -734,21 +733,12 @@ private fun RecentSitesRow(
 @Composable
 private fun RecentSiteCard(
     site: RecentSite,
-    index: Int,
     onOpen: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val haptics = LocalMimoHaptics.current
     val interaction = remember { MutableInteractionSource() }
     val scheme = MaterialTheme.colorScheme
-    val palettes = remember(scheme) {
-        listOf(
-            scheme.primaryContainer to scheme.onPrimaryContainer,
-            scheme.secondaryContainer to scheme.onSecondaryContainer,
-            scheme.tertiaryContainer to scheme.onTertiaryContainer,
-        )
-    }
-    val (container, content) = palettes[index % palettes.size]
     val host = UrlKit.host(site.url).removePrefix("www.").ifBlank { site.url }
     val title = site.title.trim().ifBlank { host }
     val initial = host.firstOrNull()?.uppercase() ?: "•"
@@ -762,11 +752,11 @@ private fun RecentSiteCard(
             .height(84.dp)
             .pressScale(interaction, 0.96f),
         shape = RoundedCornerShape(20.dp),
-        color = container.copy(alpha = 0.78f),
-        contentColor = content,
+        color = scheme.surfaceContainerLow,
+        contentColor = scheme.onSurface,
         border = BorderStroke(
             1.dp,
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.32f),
+            scheme.outlineVariant.copy(alpha = 0.35f),
         ),
     ) {
         Column(
@@ -777,8 +767,8 @@ private fun RecentSiteCard(
         ) {
             Surface(
                 shape = CircleShape,
-                color = content.copy(alpha = 0.12f),
-                contentColor = content,
+                color = scheme.primaryContainer,
+                contentColor = scheme.onPrimaryContainer,
                 modifier = Modifier.size(26.dp),
             ) {
                 Box(contentAlignment = Alignment.Center) {
@@ -794,6 +784,7 @@ private fun RecentSiteCard(
                     host,
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
+                    color = scheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -801,7 +792,7 @@ private fun RecentSiteCard(
                 Text(
                     title,
                     style = MaterialTheme.typography.labelSmall,
-                    color = content.copy(alpha = 0.72f),
+                    color = scheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
