@@ -20,6 +20,7 @@ import app.mimo.browser.web.BrowserTab
 import app.mimo.browser.web.FileChooserRequest
 import app.mimo.browser.web.FullscreenView
 import app.mimo.browser.web.JsDialog
+import app.mimo.browser.web.PageTransition
 import app.mimo.browser.web.TabState
 import app.mimo.browser.web.UrlKit
 import kotlinx.coroutines.CancellationException
@@ -103,6 +104,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     val fullscreen: StateFlow<FullscreenView?> = engine.fullscreen
     val fileChooser: StateFlow<FileChooserRequest?> = engine.fileChooser
     val jsDialog: StateFlow<JsDialog?> = engine.jsDialog
+    val pageTransition: StateFlow<PageTransition?> = engine.pageTransition
     val engineMessages = engine.messages
 
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 8)
@@ -479,6 +481,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     fun reload() = engine.reload()
     fun stop() = engine.stop()
     fun goHome() = engine.goHome()
+    fun consumePageTransition(token: Long) = engine.clearPageTransition(token)
 
     fun retry() {
         val state = activeState.value ?: return

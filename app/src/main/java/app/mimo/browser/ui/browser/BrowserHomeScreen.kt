@@ -1,20 +1,31 @@
 package app.mimo.browser.ui.browser
 
+import android.animation.ValueAnimator
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -29,6 +40,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -44,25 +56,39 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.mimo.browser.ui.LocalMimoHaptics
 import app.mimo.browser.ui.components.BrowserIcons
 import app.mimo.browser.ui.components.MimoBackdrop
 import app.mimo.browser.ui.components.MimoIcons
-import app.mimo.browser.ui.components.MimoLogo
+import app.mimo.browser.ui.components.MimoSectionLabel
 import app.mimo.browser.ui.components.pressScale
 import app.mimo.browser.ui.components.staggeredReveal
+import app.mimo.browser.ui.theme.LocalMimoDarkProgress
 import app.mimo.browser.ui.theme.Unbounded
+import app.mimo.browser.web.UrlKit
+import java.time.LocalTime
+import kotlin.math.sin
+import kotlinx.coroutines.delay
+
+data class RecentSite(
+    val title: String,
+    val url: String,
+)
 
 @Composable
 fun BrowserHomeScreen(
@@ -71,9 +97,11 @@ fun BrowserHomeScreen(
     onSearchBoundsChanged: (Rect?) -> Unit = {},
     tabCount: Int,
     isPrivate: Boolean,
+    recentSites: List<RecentSite> = emptyList(),
     startAtTop: Boolean = false,
     onTabs: () -> Unit,
     onTogglePrivate: () -> Unit,
+    onOpenRecent: (String) -> Unit = {},
 ) {
     val density = LocalDensity.current
     val returning = remember { startAtTop }
@@ -81,6 +109,7 @@ fun BrowserHomeScreen(
     var searchBounds by remember { mutableStateOf<Rect?>(null) }
     val statusBarTop = WindowInsets.statusBars.getTop(density).toFloat()
     val searchAlpha = if (omniboxOpen) 0f else 1f
+    val greeting = rememberGreeting()
 
     LaunchedEffect(Unit) {
         if (!returning || flight.value == 0f) return@LaunchedEffect
@@ -98,6 +127,7 @@ fun BrowserHomeScreen(
     }
 
     MimoBackdrop {
+        IncognitoWash(isPrivate = isPrivate, statusBarTop = statusBarTop)
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -146,7 +176,7 @@ fun BrowserHomeScreen(
                     }
                 }
             }
-            MimoLogo(
+            LivingMimoLogo(
                 modifier = Modifier
                     .size(76.dp)
                     .then(
@@ -216,6 +246,50 @@ fun BrowserHomeScreen(
                     },
             ) {
                 HomeSearchBar(onClick = onOpenOmnibox)
+            }
+            Spacer(Modifier.height(8.dp))
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(26.dp)
+                    .graphicsLayer { alpha = brandFade() },
+                contentAlignment = Alignment.Center,
+            ) {
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = !isPrivate,
+                    enter = fadeIn(tween(220)) + scaleIn(
+                        initialScale = 0.96f,
+                        animationSpec = tween(240, easing = FastOutSlowInEasing),
+                    ),
+                    exit = fadeOut(tween(130)) + scaleOut(tween(150)),
+                ) {
+                    Text(
+                        greeting,
+                        style = MaterialTheme.typography.labelLarge,
+                        letterSpacing = 0.3.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.9f),
+                    )
+                }
+            }
+            if (recentSites.isNotEmpty()) {
+                Spacer(Modifier.height(14.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(116.dp)
+                        .graphicsLayer { alpha = brandFade() },
+                ) {
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = !isPrivate,
+                        enter = fadeIn(tween(240)),
+                        exit = fadeOut(tween(140)),
+                    ) {
+                        RecentSitesRow(
+                            sites = recentSites,
+                            onOpen = onOpenRecent,
+                        )
+                    }
+                }
             }
         }
 
@@ -414,4 +488,287 @@ private fun HomeSearchBar(onClick: () -> Unit) {
             }
         }
     }
+}
+
+@Composable
+private fun LivingMimoLogo(
+    modifier: Modifier = Modifier,
+    color: Color,
+    accent: Color,
+) {
+    val animatorsEnabled = remember { ValueAnimator.areAnimatorsEnabled() }
+    var pressed by remember { mutableStateOf(false) }
+    val press by animateFloatAsState(
+        targetValue = if (pressed) 1f else 0f,
+        animationSpec = spring(
+            dampingRatio = 0.32f,
+            stiffness = Spring.StiffnessMedium,
+        ),
+        label = "homeLogoPress",
+    )
+    val breath = if (animatorsEnabled) {
+        val transition = rememberInfiniteTransition(label = "homeLogoBreathe")
+        val value by transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(4200, easing = FastOutSlowInEasing),
+                repeatMode = RepeatMode.Reverse,
+            ),
+            label = "homeLogoBreathValue",
+        )
+        value
+    } else {
+        0f
+    }
+    Canvas(
+        modifier = modifier
+            .pointerInput(Unit) {
+                detectTapGestures(
+                    onPress = {
+                        pressed = true
+                        tryAwaitRelease()
+                        pressed = false
+                    },
+                )
+            }
+            .graphicsLayer {
+                val scale = 1f + breath * 0.018f + press * 0.015f
+                scaleX = scale
+                scaleY = scale
+            },
+    ) {
+        val center = Offset(size.width / 2f, size.height / 2f)
+        val reach = 1f + press * 0.13f
+        val stroke = size.minDimension * 0.09f
+        val long = size.minDimension * 0.34f * reach
+        val diagonal = size.minDimension * 0.24f * reach
+        drawLine(
+            color,
+            Offset(center.x, center.y - long),
+            Offset(center.x, center.y + long),
+            stroke,
+            StrokeCap.Round,
+        )
+        drawLine(
+            color,
+            Offset(center.x - long, center.y),
+            Offset(center.x + long, center.y),
+            stroke,
+            StrokeCap.Round,
+        )
+        drawLine(
+            color,
+            Offset(center.x - diagonal, center.y - diagonal),
+            Offset(center.x + diagonal, center.y + diagonal),
+            stroke,
+            StrokeCap.Round,
+        )
+        drawLine(
+            color,
+            Offset(center.x + diagonal, center.y - diagonal),
+            Offset(center.x - diagonal, center.y + diagonal),
+            stroke,
+            StrokeCap.Round,
+        )
+        drawCircle(
+            accent,
+            radius = size.minDimension * 0.105f * (1f + press * 0.22f),
+            center = center,
+        )
+    }
+}
+
+@Composable
+private fun IncognitoWash(
+    isPrivate: Boolean,
+    statusBarTop: Float,
+) {
+    val animatorsEnabled = remember { ValueAnimator.areAnimatorsEnabled() }
+    val wave = remember { Animatable(1f) }
+    var lastPrivate by remember { mutableStateOf(isPrivate) }
+    LaunchedEffect(isPrivate) {
+        if (isPrivate == lastPrivate) return@LaunchedEffect
+        lastPrivate = isPrivate
+        if (!animatorsEnabled) {
+            wave.snapTo(1f)
+            return@LaunchedEffect
+        }
+        wave.snapTo(0f)
+        wave.animateTo(1f, tween(950, easing = FastOutSlowInEasing))
+    }
+    val veil by animateFloatAsState(
+        targetValue = if (isPrivate) 1f else 0f,
+        animationSpec = tween(520, easing = FastOutSlowInEasing),
+        label = "incognitoVeil",
+    )
+    val tertiary = MaterialTheme.colorScheme.tertiary
+    val dark = LocalMimoDarkProgress.current
+    Canvas(Modifier.fillMaxSize()) {
+        if (veil > 0.001f) {
+            drawRect(
+                brush = Brush.verticalGradient(
+                    listOf(
+                        tertiary.copy(alpha = (0.065f - 0.025f * dark) * veil),
+                        Color.Transparent,
+                    ),
+                ),
+            )
+        }
+        val progress = wave.value
+        if (progress >= 1f) return@Canvas
+        val center = Offset(size.width - 30.dp.toPx(), statusBarTop + 40.dp.toPx())
+        val radius = size.width * (0.12f + 1.05f * progress)
+        val envelope = sin(progress * Math.PI).toFloat().coerceIn(0f, 1f)
+        drawCircle(
+            brush = Brush.radialGradient(
+                colors = listOf(
+                    tertiary.copy(alpha = (0.24f - 0.08f * dark) * envelope),
+                    Color.Transparent,
+                ),
+                center = center,
+                radius = radius,
+            ),
+            radius = radius,
+            center = center,
+        )
+    }
+}
+
+@Composable
+private fun RecentSitesRow(
+    sites: List<RecentSite>,
+    onOpen: (String) -> Unit,
+) {
+    val centered = sites.size < 3
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start,
+    ) {
+        MimoSectionLabel(
+            text = "Недавнее",
+            modifier = if (centered) Modifier else Modifier.padding(start = 4.dp),
+        )
+        Spacer(Modifier.height(8.dp))
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val cardWidth = (maxWidth - 16.dp) / 3
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(
+                    8.dp,
+                    Alignment.CenterHorizontally,
+                ),
+            ) {
+                sites.take(3).forEachIndexed { index, site ->
+                    RecentSiteCard(
+                        site = site,
+                        index = index,
+                        onOpen = onOpen,
+                        modifier = Modifier
+                            .width(cardWidth)
+                            .staggeredReveal(index = 4 + index, offsetY = 16.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RecentSiteCard(
+    site: RecentSite,
+    index: Int,
+    onOpen: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val haptics = LocalMimoHaptics.current
+    val interaction = remember { MutableInteractionSource() }
+    val scheme = MaterialTheme.colorScheme
+    val palettes = remember(scheme) {
+        listOf(
+            scheme.primaryContainer to scheme.onPrimaryContainer,
+            scheme.secondaryContainer to scheme.onSecondaryContainer,
+            scheme.tertiaryContainer to scheme.onTertiaryContainer,
+        )
+    }
+    val (container, content) = palettes[index % palettes.size]
+    val host = UrlKit.host(site.url).removePrefix("www.").ifBlank { site.url }
+    val title = site.title.trim().ifBlank { host }
+    val initial = host.firstOrNull()?.uppercase() ?: "•"
+    Surface(
+        onClick = {
+            haptics.tap()
+            onOpen(site.url)
+        },
+        interactionSource = interaction,
+        modifier = modifier
+            .height(84.dp)
+            .pressScale(interaction, 0.96f),
+        shape = RoundedCornerShape(20.dp),
+        color = container.copy(alpha = 0.78f),
+        contentColor = content,
+        border = BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.32f),
+        ),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 10.dp, vertical = 9.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Surface(
+                shape = CircleShape,
+                color = content.copy(alpha = 0.12f),
+                contentColor = content,
+                modifier = Modifier.size(26.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(
+                        initial,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
+            Column {
+                Text(
+                    host,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(1.dp))
+                Text(
+                    title,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = content.copy(alpha = 0.72f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun rememberGreeting(): String {
+    var greeting by remember { mutableStateOf(greetingFor(LocalTime.now())) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(60_000)
+            val next = greetingFor(LocalTime.now())
+            if (next != greeting) greeting = next
+        }
+    }
+    return greeting
+}
+
+private fun greetingFor(time: LocalTime): String = when (time.hour) {
+    in 5..11 -> "Доброе утро"
+    in 12..17 -> "Добрый день"
+    in 18..22 -> "Добрый вечер"
+    else -> "Доброй ночи"
 }

@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.net.Uri
 import android.os.Build
 import android.view.View
@@ -93,6 +94,22 @@ data class FileChooserRequest(
     val callback: ValueCallback<Array<Uri>>,
 )
 
+enum class PageTransitionKind {
+    NAVIGATION,
+    TAB_SWITCH,
+    NEW_TAB,
+    CLOSE,
+}
+
+/** A frozen frame of the page we are leaving, drawn while the next page settles. */
+data class PageTransition(
+    val token: Long,
+    val snapshot: Bitmap,
+    val direction: Int,
+    val kind: PageTransitionKind,
+    val committed: Boolean = false,
+)
+
 /**
  * Owns the live WebViews and translates their callbacks into small immutable
  * tab states. WebViews deliberately stay out of the composable tree's
@@ -131,6 +148,12 @@ class BrowserEngine(
     private val _jsDialog = MutableStateFlow<JsDialog?>(null)
     val jsDialog: StateFlow<JsDialog?> = _jsDialog.asStateFlow()
 
+    private val _pageTransition = MutableStateFlow<PageTransition?>(null)
+    val pageTransition: StateFlow<PageTransition?> = _pageTransition.asStateFlow()
+
+    private var transitionToken = 0L
+    private var pendingDirection = 0
+
     var pendingFileChooser: ValueCallback<Array<Uri>>? = null
         private set
 
@@ -150,6 +173,10 @@ class BrowserEngine(
     }
 
     fun newTab(url: String? = null, select: Boolean = true, private: Boolean = false): BrowserTab {
+        val previous = if (select) _activeTab.value else null
+        val previousSnapshot = previous
+            ?.takeIf { !it.current.isHome }
+            ?.let { capturePageSnapshot(it.webView) }
         val id = nextId++
         val webView = MimoWebView(context)
         setupWebView(webView)
@@ -162,6 +189,15 @@ class BrowserEngine(
             _activeTab.value = tab
         }
         publish()
+        if (previousSnapshot != null) {
+            _pageTransition.value = PageTransition(
+                token = ++transitionToken,
+                snapshot = previousSnapshot,
+                direction = 1,
+                kind = PageTransitionKind.NEW_TAB,
+                committed = url.isNullOrBlank(),
+            )
+        }
         if (!url.isNullOrBlank()) {
             webView.loadUrl(url)
         } else {
@@ -185,15 +221,41 @@ class BrowserEngine(
     }
 
     fun selectTab(id: Long) {
-        tabs[id]?.let {
-            _activeTab.value = it
-            publish()
+        val target = tabs[id] ?: return
+        val previous = _activeTab.value
+        if (previous === target) return
+        val previousIndex = previous?.let { tabs.keys.indexOf(it.id) } ?: -1
+        val targetIndex = tabs.keys.indexOf(id)
+        val direction = when {
+            previousIndex < 0 -> 1
+            targetIndex > previousIndex -> 1
+            targetIndex < previousIndex -> -1
+            else -> 0
         }
+        val snapshot = previous
+            ?.takeIf { !it.current.isHome }
+            ?.let { capturePageSnapshot(it.webView) }
+        _activeTab.value = target
+        if (snapshot != null) {
+            _pageTransition.value = PageTransition(
+                token = ++transitionToken,
+                snapshot = snapshot,
+                direction = direction,
+                kind = PageTransitionKind.TAB_SWITCH,
+                committed = !target.current.isLoading,
+            )
+        }
+        publish()
     }
 
     fun closeTab(id: Long) {
         val tab = tabs[id] ?: return
         val wasActive = _activeTab.value?.id == id
+        val closingSnapshot = if (wasActive && !tab.current.isHome) {
+            capturePageSnapshot(tab.webView)
+        } else {
+            null
+        }
         val ids = tabs.keys.toList()
         val index = ids.indexOf(id)
         tabs.remove(id)
@@ -213,9 +275,21 @@ class BrowserEngine(
             _activeTab.value = tabs[next]
         }
         publish()
+        if (closingSnapshot != null) {
+            _pageTransition.value = PageTransition(
+                token = ++transitionToken,
+                snapshot = closingSnapshot,
+                direction = 0,
+                kind = PageTransitionKind.CLOSE,
+                committed = _activeTab.value?.current?.isLoading != true,
+            )
+        }
     }
 
     fun closeAllTabs() {
+        val closingSnapshot = _activeTab.value
+            ?.takeIf { !it.current.isHome }
+            ?.let { capturePageSnapshot(it.webView) }
         tabs.values.forEach { tab ->
             tab.webView.apply {
                 stopLoading()
@@ -228,18 +302,31 @@ class BrowserEngine(
         _activeTab.value = null
         newTab()
         publish()
+        if (closingSnapshot != null) {
+            _pageTransition.value = PageTransition(
+                token = ++transitionToken,
+                snapshot = closingSnapshot,
+                direction = 0,
+                kind = PageTransitionKind.CLOSE,
+                committed = true,
+            )
+        }
     }
 
     fun openUrl(url: String) {
+        pendingDirection = 1
         val tab = _activeTab.value
         if (tab == null) {
             newTab(url)
         } else {
+            startPageTransition(tab, 1, PageTransitionKind.NAVIGATION, url)
+            pendingDirection = 0
             tab.webView.loadUrl(url)
         }
     }
 
     fun openFromIntent(url: String) {
+        pendingDirection = 1
         val tab = _activeTab.value
         if (tab != null && tab.current.isHome) {
             tab.webView.loadUrl(url)
@@ -249,14 +336,31 @@ class BrowserEngine(
     }
 
     fun goBack() {
-        _activeTab.value?.webView?.let { if (it.canGoBack()) it.goBack() }
+        pendingDirection = -1
+        val tab = _activeTab.value
+        if (tab != null && tab.webView.canGoBack()) {
+            startPageTransition(tab, -1, PageTransitionKind.NAVIGATION)
+            pendingDirection = 0
+            tab.webView.goBack()
+        } else {
+            pendingDirection = 0
+        }
     }
 
     fun goForward() {
-        _activeTab.value?.webView?.let { if (it.canGoForward()) it.goForward() }
+        pendingDirection = 1
+        val tab = _activeTab.value
+        if (tab != null && tab.webView.canGoForward()) {
+            startPageTransition(tab, 1, PageTransitionKind.NAVIGATION)
+            pendingDirection = 0
+            tab.webView.goForward()
+        } else {
+            pendingDirection = 0
+        }
     }
 
     fun reload() {
+        pendingDirection = 0
         _activeTab.value?.webView?.let {
             if (it.url == null) it.loadUrl("about:blank") else it.reload()
         }
@@ -266,11 +370,23 @@ class BrowserEngine(
         _activeTab.value?.let { tab ->
             tab.webView.stopLoading()
             tab.update { it.copy(isLoading = false) }
+            commitPageTransition(tab.id)
         }
     }
 
     fun goHome() {
-        _activeTab.value?.webView?.loadUrl("about:blank")
+        pendingDirection = -1
+        val tab = _activeTab.value
+        if (tab != null) {
+            startPageTransition(tab, -1, PageTransitionKind.NAVIGATION, "about:blank")
+            pendingDirection = 0
+            tab.webView.loadUrl("about:blank")
+        }
+    }
+
+    fun clearPageTransition(token: Long) {
+        val current = _pageTransition.value ?: return
+        if (current.token == token) _pageTransition.value = null
     }
 
     fun setActivePrivate(private: Boolean) {
@@ -344,11 +460,72 @@ class BrowserEngine(
         _tabList.value = emptyList()
         _snapshots.value = emptyList()
         _activeTab.value = null
+        _pageTransition.value = null
     }
 
     private fun publish() {
         _tabList.value = tabs.values.toList()
         _snapshots.value = tabs.values.map { it.current }
+    }
+
+    private fun capturePageSnapshot(view: WebView): Bitmap? {
+        if (view.width <= 0 || view.height <= 0) return null
+        val scale = 0.34f
+        val width = (view.width * scale).toInt().coerceAtLeast(1)
+        val height = (view.height * scale).toInt().coerceAtLeast(1)
+        return runCatching {
+            val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bitmap)
+            canvas.scale(width.toFloat() / view.width, height.toFloat() / view.height)
+            // A hardware WebView usually draws through a GL layer, which a plain
+            // Canvas cannot copy. Switching to software for this one frame gives
+            // us the visible page; the layer type is restored immediately after.
+            val previousLayer = view.layerType
+            if (previousLayer != View.LAYER_TYPE_SOFTWARE) {
+                view.setLayerType(View.LAYER_TYPE_SOFTWARE, null)
+            }
+            try {
+                view.draw(canvas)
+            } finally {
+                if (previousLayer != View.LAYER_TYPE_SOFTWARE) {
+                    view.setLayerType(previousLayer, null)
+                }
+            }
+            bitmap
+        }.getOrNull()
+    }
+
+    private fun startPageTransition(
+        tab: BrowserTab,
+        direction: Int,
+        kind: PageTransitionKind,
+        targetUrl: String? = null,
+    ): Boolean {
+        val previousUrl = tab.current.url
+        if (!UrlKit.isHttp(previousUrl)) return false
+        if (targetUrl != null) {
+            if (!UrlKit.isHttp(targetUrl) && !UrlKit.isHome(targetUrl)) return false
+            if (previousUrl.substringBefore('#') == targetUrl.substringBefore('#')) return false
+        }
+        val active = _pageTransition.value
+        if (active != null && !active.committed) return false
+        val snapshot = capturePageSnapshot(tab.webView) ?: return false
+        _pageTransition.value = PageTransition(
+            token = ++transitionToken,
+            snapshot = snapshot,
+            direction = direction,
+            kind = kind,
+            committed = false,
+        )
+        return true
+    }
+
+    private fun commitPageTransition(tabId: Long) {
+        if (_activeTab.value?.id != tabId) return
+        val current = _pageTransition.value ?: return
+        if (!current.committed) {
+            _pageTransition.value = current.copy(committed = true)
+        }
     }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -432,6 +609,11 @@ class BrowserEngine(
             request: WebResourceRequest,
         ): Boolean {
             val url = request.url.toString()
+            if (request.isForMainFrame) {
+                val direction = if (pendingDirection != 0) pendingDirection else 1
+                startPageTransition(tab, direction, PageTransitionKind.NAVIGATION, url)
+                pendingDirection = 0
+            }
             if (url.startsWith("http://") || url.startsWith("https://") || url.startsWith("about:")) {
                 return false
             }
@@ -439,6 +621,7 @@ class BrowserEngine(
         }
 
         override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
+            pendingDirection = 0
             tab.update {
                 it.copy(
                     url = url.orEmpty(),
@@ -454,6 +637,10 @@ class BrowserEngine(
             }
         }
 
+        override fun onPageCommitVisible(view: WebView, url: String?) {
+            commitPageTransition(tab.id)
+        }
+
         override fun onPageFinished(view: WebView, url: String?) {
             val current = url ?: view.url.orEmpty()
             tab.update {
@@ -467,6 +654,7 @@ class BrowserEngine(
                     isSecure = UrlKit.isSecure(current),
                 )
             }
+            commitPageTransition(tab.id)
             if (UrlKit.isHttp(current) && !tab.current.isPrivate) {
                 val pageTitle = view.title.orEmpty()
                 scope.launch(Dispatchers.IO) {
@@ -505,6 +693,7 @@ class BrowserEngine(
                     ),
                 )
             }
+            commitPageTransition(tab.id)
         }
 
         override fun onReceivedSslError(
@@ -523,6 +712,7 @@ class BrowserEngine(
                     ),
                 )
             }
+            commitPageTransition(tab.id)
         }
     }
 

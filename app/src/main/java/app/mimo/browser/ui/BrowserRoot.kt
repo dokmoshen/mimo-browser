@@ -89,6 +89,7 @@ import app.mimo.browser.search.DuckDuckGo
 import app.mimo.browser.ui.browser.BrowserContent
 import app.mimo.browser.ui.browser.BrowserOmnibox
 import app.mimo.browser.ui.browser.BrowserTabsScreen
+import app.mimo.browser.ui.browser.RecentSite
 import app.mimo.browser.ui.browser.createChromeBlurEffect
 import app.mimo.browser.ui.components.AnimatedMimoMark
 import app.mimo.browser.ui.components.BrowserPanelMode
@@ -177,10 +178,12 @@ private fun BrowserRootContent(
     val nativeSearch by viewModel.nativeSearch.collectAsStateWithLifecycle()
     val activeTab by viewModel.activeBrowserTab.collectAsStateWithLifecycle()
     val activeState by viewModel.activeState.collectAsStateWithLifecycle()
+    val pageTransition by viewModel.pageTransition.collectAsStateWithLifecycle()
     val tabs by viewModel.snapshots.collectAsStateWithLifecycle()
     val bookmarked by viewModel.isBookmarked.collectAsStateWithLifecycle()
     val bookmarks by viewModel.bookmarks.collectAsStateWithLifecycle()
     val history by viewModel.history.collectAsStateWithLifecycle()
+    val recentHistory by viewModel.recentHistory.collectAsStateWithLifecycle()
     val downloads by viewModel.downloads.collectAsStateWithLifecycle()
     val bookmarkCount by viewModel.bookmarkCount.collectAsStateWithLifecycle()
     val historyCount by viewModel.historyCount.collectAsStateWithLifecycle()
@@ -188,6 +191,15 @@ private fun BrowserRootContent(
     val fullscreen by viewModel.fullscreen.collectAsStateWithLifecycle()
     val fileChooser by viewModel.fileChooser.collectAsStateWithLifecycle()
     val jsDialog by viewModel.jsDialog.collectAsStateWithLifecycle()
+
+    val recentSites = remember(recentHistory) {
+        recentHistory.asSequence()
+            .filter { UrlKit.isHttp(it.url) }
+            .distinctBy { it.url }
+            .take(3)
+            .map { RecentSite(it.title, it.url) }
+            .toList()
+    }
 
     val dockVisible = destination == Destination.Browser && !omniboxOpen && !tabsOpen
     var addressBarBounds by remember { mutableStateOf<Rect?>(null) }
@@ -394,6 +406,9 @@ private fun BrowserRootContent(
             omniboxOpen = omniboxOpen,
             nativeSearch = nativeSearch,
             tabCount = tabs.size,
+            recentSites = recentSites,
+            pageTransition = pageTransition,
+            onPageTransitionConsumed = { viewModel.consumePageTransition(it) },
             onOpenOmnibox = { viewModel.openOmnibox() },
             onTabs = {
                 viewModel.menuOpen.value = false

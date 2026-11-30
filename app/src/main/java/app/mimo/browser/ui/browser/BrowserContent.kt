@@ -83,6 +83,7 @@ import app.mimo.browser.search.DuckSearchState
 import app.mimo.browser.web.BrowserTab
 import app.mimo.browser.web.TabState
 import app.mimo.browser.web.LinkPreviewLoader
+import app.mimo.browser.web.PageTransition
 import app.mimo.browser.web.UrlKit
 
 @Composable
@@ -93,6 +94,9 @@ fun BrowserContent(
     omniboxOpen: Boolean,
     nativeSearch: DuckSearchState?,
     tabCount: Int,
+    recentSites: List<RecentSite>,
+    pageTransition: PageTransition?,
+    onPageTransitionConsumed: (Long) -> Unit,
     onOpenOmnibox: () -> Unit,
     onTabs: () -> Unit,
     onTogglePrivate: () -> Unit,
@@ -276,16 +280,25 @@ fun BrowserContent(
     }
 
     if (state.isHome) {
-        MimoBackdrop {
-            BrowserHomeScreen(
-                onOpenOmnibox = onOpenOmnibox,
-                omniboxOpen = omniboxOpen,
-                onSearchBoundsChanged = onHomeSearchBounds,
-                tabCount = tabCount,
-                isPrivate = state.isPrivate,
-                startAtTop = returningHome,
-                onTabs = onTabs,
-                onTogglePrivate = onTogglePrivate,
+        Box(Modifier.fillMaxSize()) {
+            MimoBackdrop {
+                BrowserHomeScreen(
+                    onOpenOmnibox = onOpenOmnibox,
+                    omniboxOpen = omniboxOpen,
+                    onSearchBoundsChanged = onHomeSearchBounds,
+                    tabCount = tabCount,
+                    isPrivate = state.isPrivate,
+                    recentSites = recentSites,
+                    startAtTop = returningHome,
+                    onTabs = onTabs,
+                    onTogglePrivate = onTogglePrivate,
+                    onOpenRecent = onOpenUrl,
+                )
+            }
+            PageTransitionLayer(
+                transition = pageTransition,
+                loading = state.isLoading,
+                onConsumed = onPageTransitionConsumed,
             )
         }
         return
@@ -295,19 +308,26 @@ fun BrowserContent(
     if (duckQuery != null) {
         val searchState = nativeSearch?.takeIf { it.pageUrl == state.url }
             ?: DuckSearchState.Loading(duckQuery, state.url)
-        BrowserDuckResultsScreen(
-            state = searchState,
-            tabCount = tabCount,
-            onBack = {
-                if (state.canGoBack) onGoBack() else onGoHome()
-            },
-            onTabs = onTabs,
-            onEditQuery = onEditSearchQuery,
-            onOpenResult = onOpenSearchResult,
-            onRetry = onRetrySearch,
-            onLoadMore = onLoadMoreSearch,
-            onOpenFallback = onOpenSearchFallback,
-        )
+        Box(Modifier.fillMaxSize()) {
+            BrowserDuckResultsScreen(
+                state = searchState,
+                tabCount = tabCount,
+                onBack = {
+                    if (state.canGoBack) onGoBack() else onGoHome()
+                },
+                onTabs = onTabs,
+                onEditQuery = onEditSearchQuery,
+                onOpenResult = onOpenSearchResult,
+                onRetry = onRetrySearch,
+                onLoadMore = onLoadMoreSearch,
+                onOpenFallback = onOpenSearchFallback,
+            )
+            PageTransitionLayer(
+                transition = pageTransition,
+                loading = state.isLoading,
+                onConsumed = onPageTransitionConsumed,
+            )
+        }
         return
     }
 
@@ -315,6 +335,12 @@ fun BrowserContent(
         androidx.compose.runtime.key(tab.id) {
             WebViewHost(tab = tab, modifier = Modifier.fillMaxSize())
         }
+
+        PageTransitionLayer(
+            transition = pageTransition,
+            loading = state.isLoading,
+            onConsumed = onPageTransitionConsumed,
+        )
 
         if (!LocalInterfaceBlur.current || state.error != null) {
             androidx.compose.foundation.layout.Box(
