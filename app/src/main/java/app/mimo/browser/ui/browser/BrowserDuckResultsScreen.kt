@@ -28,11 +28,13 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -53,7 +55,6 @@ import app.mimo.browser.ui.LocalMimoHaptics
 import app.mimo.browser.ui.components.BrowserIcons
 import app.mimo.browser.ui.components.MimoBackdrop
 import app.mimo.browser.ui.components.MimoIcons
-import app.mimo.browser.ui.components.MimoLogo
 import app.mimo.browser.ui.components.SiteBadge
 import app.mimo.browser.ui.components.paperRim
 import app.mimo.browser.ui.components.pressScale
@@ -129,139 +130,104 @@ private fun ResultsHeader(
 ) {
     val haptics = LocalMimoHaptics.current
     val loading = state is DuckSearchState.Loading
-    Column(
+    Surface(
         modifier = Modifier
             .fillMaxWidth()
             .statusBarsPadding()
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .height(64.dp),
+        shape = RoundedCornerShape(MimoRadii.medium),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.96f),
+        shadowElevation = 4.dp,
     ) {
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(54.dp),
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.96f),
-            shadowElevation = 4.dp,
-        ) {
-            Row(
-                modifier = Modifier
-                    .paperRim()
-                    .fillMaxSize()
-                    .padding(start = 2.dp, end = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                IconButton(
-                    onClick = {
-                        haptics.tap()
-                        onBack()
-                    },
-                    modifier = Modifier.size(40.dp),
-                ) {
-                    Icon(
-                        MimoIcons.ArrowBack,
-                        contentDescription = "Назад",
-                        tint = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.size(20.dp),
-                    )
-                }
-                Row(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(18.dp))
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = null,
-                        ) {
-                            haptics.tap()
-                            onEditQuery()
-                        }
-                        .padding(horizontal = 6.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        MimoIcons.Lock,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(13.dp),
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        "duckduckgo.com",
-                        style = MaterialTheme.typography.titleSmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                TabCountBadge(count = tabCount, onClick = onTabs)
-                IconButton(
-                    onClick = {
-                        if (!loading) {
-                            haptics.tap()
-                            onRetry()
-                        }
-                    },
-                    enabled = !loading,
-                    modifier = Modifier.size(40.dp),
-                ) {
-                    if (loading) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(18.dp),
-                            strokeWidth = 2.dp,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                    } else {
-                        Icon(
-                            BrowserIcons.Refresh,
-                            contentDescription = "Обновить выдачу",
-                            tint = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.size(19.dp),
-                        )
-                    }
-                }
-            }
-        }
         Row(
             modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(22.dp))
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                ) {
-                    haptics.tap()
-                    onEditQuery()
-                }
-                .padding(start = 4.dp, end = 4.dp, top = 8.dp, bottom = 4.dp),
+                .paperRim()
+                .fillMaxSize()
+                .padding(start = 2.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(Modifier.weight(1f)) {
-                Text(
-                    state.query,
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    summaryLabel(state),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+            IconButton(
+                onClick = {
+                    haptics.tap()
+                    onBack()
+                },
+                modifier = Modifier.size(40.dp),
+            ) {
+                Icon(
+                    MimoIcons.ArrowBack,
+                    contentDescription = "Назад",
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.size(20.dp),
                 )
             }
-            Spacer(Modifier.width(12.dp))
-            Surface(
-                modifier = Modifier.size(40.dp),
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(MimoRadii.small))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null,
+                    ) {
+                        haptics.tap()
+                        onEditQuery()
+                    }
+                    .padding(horizontal = 4.dp, vertical = 6.dp),
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        MimoIcons.Edit,
-                        contentDescription = "Изменить запрос",
+                Text(
+                    state.query,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Spacer(Modifier.height(1.dp))
+                Text(
+                    summaryLabel(state),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            IconButton(
+                onClick = {
+                    haptics.tap()
+                    onEditQuery()
+                },
+                modifier = Modifier.size(36.dp),
+            ) {
+                Icon(
+                    MimoIcons.Edit,
+                    contentDescription = "Изменить запрос",
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(17.dp),
+                )
+            }
+            TabCountBadge(count = tabCount, onClick = onTabs)
+            IconButton(
+                onClick = {
+                    if (!loading) {
+                        haptics.tap()
+                        onRetry()
+                    }
+                },
+                enabled = !loading,
+                modifier = Modifier.size(40.dp),
+            ) {
+                if (loading) {
+                    CircularProgressIndicator(
                         modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                } else {
+                    Icon(
+                        BrowserIcons.Refresh,
+                        contentDescription = "Обновить выдачу",
+                        tint = MaterialTheme.colorScheme.onSurface,
+                        modifier = Modifier.size(19.dp),
                     )
                 }
             }
@@ -291,51 +257,29 @@ private fun LoadingBody() {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 16.dp),
+            .padding(top = 10.dp),
     ) {
-        Spacer(Modifier.height(10.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            MimoLogo(
-                Modifier.size(26.dp),
-                color = MaterialTheme.colorScheme.primary,
-                accent = MaterialTheme.colorScheme.secondary,
+        repeat(4) { index ->
+            SkeletonResultRow(
+                brush = brush,
+                showDivider = index < 3,
             )
-            Spacer(Modifier.width(9.dp))
-            Text(
-                "Ищем в DuckDuckGo…",
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-        }
-        Spacer(Modifier.height(12.dp))
-        repeat(4) {
-            SkeletonResultCard(brush = brush)
-            Spacer(Modifier.height(8.dp))
         }
     }
 }
 
 @Composable
-private fun SkeletonResultCard(brush: Brush) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(108.dp),
-        shape = RoundedCornerShape(MimoRadii.medium),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        border = BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.18f),
-        ),
-    ) {
+private fun SkeletonResultRow(
+    brush: Brush,
+    showDivider: Boolean,
+) {
+    Column(Modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier
-                .paperRim()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
         ) {
             Box(
                 modifier = Modifier
-                    .size(40.dp)
+                    .size(32.dp)
                     .clip(CircleShape)
                     .background(brush),
             )
@@ -356,7 +300,7 @@ private fun SkeletonResultCard(brush: Brush) {
                         .clip(RoundedCornerShape(5.dp))
                         .background(brush),
                 )
-                Spacer(Modifier.height(11.dp))
+                Spacer(Modifier.height(10.dp))
                 Box(
                     Modifier
                         .fillMaxWidth(0.94f)
@@ -373,6 +317,12 @@ private fun SkeletonResultCard(brush: Brush) {
                         .background(brush),
                 )
             }
+        }
+        if (showDivider) {
+            HorizontalDivider(
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.22f),
+                modifier = Modifier.padding(start = 60.dp, end = 16.dp),
+            )
         }
     }
 }
@@ -508,13 +458,13 @@ private fun ResultsList(
 ) {
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 118.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(top = 4.dp, bottom = 118.dp),
     ) {
         itemsIndexed(results, key = { _, result -> result.url }) { index, result ->
-            DuckResultCard(
+            DuckResultRow(
                 result = result,
                 index = index,
+                showDivider = index < results.lastIndex,
                 onClick = { onOpenResult(result.url) },
             )
         }
@@ -532,89 +482,68 @@ private fun ResultsList(
 }
 
 @Composable
-private fun DuckResultCard(
+private fun DuckResultRow(
     result: DuckResult,
     index: Int,
+    showDivider: Boolean,
     onClick: () -> Unit,
 ) {
     val haptics = LocalMimoHaptics.current
-    val interaction = remember { MutableInteractionSource() }
     val host = result.displayUrl.ifBlank { UrlKit.host(result.url) }
-    Surface(
-        onClick = {
-            haptics.tap()
-            onClick()
-        },
-        interactionSource = interaction,
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .pressScale(interaction, 0.975f)
             .staggeredReveal(
                 index = index,
-                baseDelayMs = 40,
-                stepMs = 22,
-                offsetY = 14.dp,
+                baseDelayMs = 30,
+                stepMs = 20,
+                offsetY = 10.dp,
                 maxStaggerIndex = 8,
-            ),
-        shape = RoundedCornerShape(MimoRadii.medium),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        border = BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.18f),
-        ),
+            )
+            .clickable {
+                haptics.tap()
+                onClick()
+            },
     ) {
-        Column(
-            Modifier
-                .paperRim()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                SiteBadge(url = result.url, size = 40.dp)
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        result.title,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        host,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Spacer(Modifier.width(8.dp))
-                Surface(
-                    modifier = Modifier.size(36.dp),
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            BrowserIcons.ArrowForward,
-                            contentDescription = null,
-                            modifier = Modifier.size(16.dp),
-                        )
-                    }
-                }
-            }
-            if (result.snippet.isNotBlank()) {
-                Spacer(Modifier.height(8.dp))
+            SiteBadge(url = result.url, size = 32.dp)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
                 Text(
-                    result.snippet,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    result.title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    host,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (result.snippet.isNotBlank()) {
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        result.snippet,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
+        }
+        if (showDivider) {
+            HorizontalDivider(
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.22f),
+                modifier = Modifier.padding(start = 60.dp, end = 16.dp),
+            )
         }
     }
 }
@@ -628,155 +557,92 @@ private fun ResultsFooter(
     onLoadMore: () -> Unit,
     onEditQuery: () -> Unit,
 ) {
-    Surface(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(top = 8.dp),
-        shape = RoundedCornerShape(MimoRadii.medium),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        border = BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.18f),
-        ),
+            .padding(horizontal = 20.dp, vertical = 20.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Column(
-            modifier = Modifier
-                .paperRim()
-                .padding(horizontal = 20.dp, vertical = 18.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                when {
-                    loadingMore -> "Загружаем следующую страницу"
-                    moreFailed -> "Не удалось загрузить ещё"
-                    hasMore -> "Показаны ${resultsLabel(count)}"
-                    else -> "Это все результаты"
-                },
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(4.dp))
-            Text(
-                when {
-                    loadingMore -> "DuckDuckGo присылает следующую страницу выдачи."
-                    moreFailed -> "Проверьте соединение и попробуйте снова."
-                    hasMore -> "Можно открыть следующую страницу выдачи DuckDuckGo."
-                    else -> "DuckDuckGo вернул ${resultsLabel(count)}. Можно уточнить запрос или открыть сайт."
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(14.dp))
-            when {
-                loadingMore -> Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(20.dp),
-                        strokeWidth = 2.dp,
-                        color = MaterialTheme.colorScheme.primary,
-                    )
-                    Text(
-                        "Загружаем ещё…",
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                moreFailed -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FooterAction(
-                        label = "Повторить",
-                        primary = true,
-                        onClick = onLoadMore,
-                    )
-                    FooterAction(
-                        label = "Новый запрос",
-                        primary = false,
-                        onClick = onEditQuery,
-                    )
-                }
-                hasMore -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FooterAction(
-                        label = "Показать ещё",
-                        primary = true,
-                        icon = MimoIcons.ArrowDownward,
-                        onClick = onLoadMore,
-                    )
-                }
-                else -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FooterAction(
-                        label = "Новый запрос",
-                        primary = true,
-                        onClick = onEditQuery,
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun FooterAction(
-    label: String,
-    primary: Boolean,
-    onClick: () -> Unit,
-    icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
-) {
-    val haptics = LocalMimoHaptics.current
-    Surface(
-        onClick = {
-            haptics.tap()
-            onClick()
-        },
-        shape = CircleShape,
-        color = if (primary) {
-            MaterialTheme.colorScheme.primary
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerHigh
-        },
-        contentColor = if (primary) {
-            MaterialTheme.colorScheme.onPrimary
-        } else {
-            MaterialTheme.colorScheme.onSurface
-        },
-        border = if (primary) {
-            null
-        } else {
-            BorderStroke(
-                1.dp,
-                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
-            )
-        },
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (icon != null) {
-                Icon(
-                    icon,
-                    contentDescription = null,
+        when {
+            loadingMore -> Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                CircularProgressIndicator(
                     modifier = Modifier.size(16.dp),
+                    strokeWidth = 2.dp,
+                    color = MaterialTheme.colorScheme.primary,
                 )
-                Spacer(Modifier.width(6.dp))
+                Text(
+                    "Загружаем ещё…",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
-            Text(
-                label,
-                style = MaterialTheme.typography.labelLarge,
-            )
+            moreFailed -> {
+                Text(
+                    "Не удалось загрузить ещё",
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    "Проверьте соединение и попробуйте снова.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(6.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    TextButton(onClick = onLoadMore) {
+                        Text("Повторить", style = MaterialTheme.typography.labelLarge)
+                    }
+                    TextButton(onClick = onEditQuery) {
+                        Text("Новый запрос", style = MaterialTheme.typography.labelLarge)
+                    }
+                }
+            }
+            hasMore -> {
+                Text(
+                    "Показаны ${resultsLabel(count)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(4.dp))
+                TextButton(onClick = onLoadMore) {
+                    Icon(
+                        MimoIcons.ArrowDownward,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Text("Показать ещё", style = MaterialTheme.typography.labelLarge)
+                }
+            }
+            else -> {
+                Text(
+                    "Это все результаты",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+                TextButton(onClick = onEditQuery) {
+                    Text("Новый запрос", style = MaterialTheme.typography.labelLarge)
+                }
+            }
         }
     }
 }
 
 private fun summaryLabel(state: DuckSearchState): String = when (state) {
-    is DuckSearchState.Loading -> "DuckDuckGo · ищем результаты…"
-    is DuckSearchState.Failed -> "DuckDuckGo · не удалось загрузить выдачу"
+    is DuckSearchState.Loading -> "DuckDuckGo · ищем…"
+    is DuckSearchState.Failed -> "DuckDuckGo · ошибка"
     is DuckSearchState.Ready -> if (state.results.isEmpty()) {
         "DuckDuckGo · ничего не найдено"
     } else {
-        "DuckDuckGo · ${resultsLabel(state.results.size)} · без рекламы"
+        "DuckDuckGo · ${resultsLabel(state.results.size)}"
     }
 }
 
