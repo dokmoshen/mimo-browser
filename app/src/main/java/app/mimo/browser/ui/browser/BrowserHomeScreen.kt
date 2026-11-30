@@ -62,12 +62,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
@@ -163,7 +166,7 @@ fun BrowserHomeScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(40.dp),
-                    contentAlignment = Alignment.TopCenter,
+                    contentAlignment = Alignment.TopStart,
                 ) {
                     androidx.compose.animation.AnimatedVisibility(
                         visible = isPrivate,
@@ -191,7 +194,7 @@ fun BrowserHomeScreen(
                                 )
                                 Spacer(Modifier.width(7.dp))
                                 Text(
-                                    "Инкогнито · история не сохраняется",
+                                    "Инкогнито · без истории",
                                     style = MaterialTheme.typography.labelMedium,
                                 )
                             }
@@ -274,7 +277,7 @@ fun BrowserHomeScreen(
                             transformOrigin = TransformOrigin(0.5f, 0.5f)
                         },
                 ) {
-                    HomeSearchBar(onClick = onOpenOmnibox)
+                    HomeSearchBar(onClick = onOpenOmnibox, isPrivate = isPrivate)
                 }
                 Spacer(Modifier.height(8.dp))
                 Box(
@@ -494,7 +497,10 @@ private fun IncognitoEye(
 }
 
 @Composable
-private fun HomeSearchBar(onClick: () -> Unit) {
+private fun HomeSearchBar(
+    onClick: () -> Unit,
+    isPrivate: Boolean,
+) {
     val interaction = remember { MutableInteractionSource() }
     Surface(
         onClick = onClick,
@@ -505,6 +511,14 @@ private fun HomeSearchBar(onClick: () -> Unit) {
             .pressScale(interaction, 0.965f),
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        border = if (isPrivate) {
+            BorderStroke(
+                1.dp,
+                MaterialTheme.colorScheme.tertiary.copy(alpha = 0.35f),
+            )
+        } else {
+            null
+        },
         shadowElevation = 4.dp,
     ) {
         Row(
@@ -516,8 +530,16 @@ private fun HomeSearchBar(onClick: () -> Unit) {
         ) {
             Surface(
                 shape = CircleShape,
-                color = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
+                color = if (isPrivate) {
+                    MaterialTheme.colorScheme.tertiaryContainer
+                } else {
+                    MaterialTheme.colorScheme.primary
+                },
+                contentColor = if (isPrivate) {
+                    MaterialTheme.colorScheme.onTertiaryContainer
+                } else {
+                    MaterialTheme.colorScheme.onPrimary
+                },
                 modifier = Modifier.size(40.dp),
             ) {
                 Box(contentAlignment = Alignment.Center) {
@@ -696,6 +718,14 @@ private fun IncognitoWash(
                         Color.Transparent,
                     ),
                 ),
+            )
+            val inset = 6.dp.toPx()
+            drawRoundRect(
+                color = tertiary.copy(alpha = (0.24f + 0.06f * dark) * veil),
+                topLeft = Offset(inset, inset),
+                size = Size(size.width - inset * 2f, size.height - inset * 2f),
+                cornerRadius = CornerRadius(28.dp.toPx()),
+                style = Stroke(width = 1.2.dp.toPx()),
             )
         }
         val progress = wave.value

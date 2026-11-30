@@ -86,14 +86,14 @@ import app.mimo.browser.web.UrlKit
 
 @Composable
 fun backdropTopColor(): Color = animateColorAsState(
-    targetValue = if (LocalMimoDark.current) Color(0xFF161A17) else Color(0xFFFDF8F0),
+    targetValue = if (LocalMimoDark.current) Color(0xFF1B1712) else Color(0xFFFDF8F0),
     animationSpec = tween(420, easing = FastOutSlowInEasing),
     label = "backdropTop",
 ).value
 
 @Composable
 fun backdropBottomColor(): Color = animateColorAsState(
-    targetValue = if (LocalMimoDark.current) Color(0xFF0E110F) else Color(0xFFF4EEE3),
+    targetValue = if (LocalMimoDark.current) Color(0xFF100D0A) else Color(0xFFF4EEE3),
     animationSpec = tween(420, easing = FastOutSlowInEasing),
     label = "backdropBottom",
 ).value

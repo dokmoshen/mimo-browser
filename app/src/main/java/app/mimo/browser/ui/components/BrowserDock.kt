@@ -109,6 +109,7 @@ fun BrowserSurfaceHost(
     hasPage: Boolean,
     pageLoading: Boolean = false,
     pageProgress: Float = 0f,
+    privateMode: Boolean = false,
     backdrop: GlassBackdrop? = null,
     onDockBounds: (Rect?) -> Unit = {},
     pageBlurred: Boolean = false,
@@ -543,7 +544,11 @@ fun BrowserSurfaceHost(
                                         ),
                                         label = "orbPageProgress",
                                     )
-                                    val ringColor = MaterialTheme.colorScheme.primary
+                                    val ringColor = if (privateMode) {
+                                        MaterialTheme.colorScheme.tertiary
+                                    } else {
+                                        MaterialTheme.colorScheme.primary
+                                    }
                                     Canvas(Modifier.fillMaxSize()) {
                                         val stroke = 2.dp.toPx()
                                         val inset = stroke / 2f + 1.dp.toPx()
@@ -580,8 +585,16 @@ fun BrowserSurfaceHost(
                                 }
                                 MimoLogo(
                                     Modifier.size(26.dp),
-                                    color = MaterialTheme.colorScheme.primary,
-                                    accent = MaterialTheme.colorScheme.secondary,
+                                    color = if (privateMode) {
+                                        MaterialTheme.colorScheme.tertiary
+                                    } else {
+                                        MaterialTheme.colorScheme.primary
+                                    },
+                                    accent = if (privateMode) {
+                                        MaterialTheme.colorScheme.onTertiaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.secondary
+                                    },
                                 )
                             }
                         }
