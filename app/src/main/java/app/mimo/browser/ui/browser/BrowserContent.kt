@@ -95,7 +95,7 @@ fun BrowserContent(
     tabCount: Int,
     onOpenOmnibox: () -> Unit,
     onTabs: () -> Unit,
-    onNewPrivateTab: () -> Unit,
+    onTogglePrivate: () -> Unit,
     onOpenUrl: (String) -> Unit,
     onOpenInNewTab: (String) -> Unit,
     onOpenSearchResult: (String) -> Unit,
@@ -285,7 +285,7 @@ fun BrowserContent(
                 isPrivate = state.isPrivate,
                 startAtTop = returningHome,
                 onTabs = onTabs,
-                onNewPrivateTab = onNewPrivateTab,
+                onTogglePrivate = onTogglePrivate,
             )
         }
         return

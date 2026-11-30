@@ -399,7 +399,7 @@ private fun BrowserRootContent(
                 viewModel.menuOpen.value = false
                 viewModel.tabsOpen.value = true
             },
-            onNewPrivateTab = { viewModel.newPrivateTab() },
+            onTogglePrivate = { viewModel.toggleHomeIncognito() },
             onOpenUrl = { viewModel.openUrl(it) },
             onOpenInNewTab = { viewModel.newTab(it) },
             onOpenSearchResult = { viewModel.openUrl(it) },

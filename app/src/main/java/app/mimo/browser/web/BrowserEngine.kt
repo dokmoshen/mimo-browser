@@ -273,6 +273,19 @@ class BrowserEngine(
         _activeTab.value?.webView?.loadUrl("about:blank")
     }
 
+    fun setActivePrivate(private: Boolean) {
+        val tab = _activeTab.value ?: return
+        if (!tab.current.isHome || tab.current.isPrivate == private) return
+        tab.webView.clearHistory()
+        tab.update {
+            it.copy(
+                isPrivate = private,
+                canGoBack = false,
+                canGoForward = false,
+            )
+        }
+    }
+
     fun currentWebView(): WebView? = _activeTab.value?.webView
 
     fun currentState(): TabState? = _activeTab.value?.current

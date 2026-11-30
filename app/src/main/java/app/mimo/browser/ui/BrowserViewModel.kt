@@ -449,6 +449,12 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         closeOverlays()
     }
 
+    fun toggleHomeIncognito() {
+        val state = activeState.value ?: return
+        if (!state.isHome) return
+        engine.setActivePrivate(!state.isPrivate)
+    }
+
     fun openUrl(url: String) {
         if (!UrlKit.isHttp(url)) return
         engine.openUrl(url)
