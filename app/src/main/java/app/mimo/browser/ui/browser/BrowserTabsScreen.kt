@@ -55,6 +55,7 @@ import app.mimo.browser.ui.components.MimoBackdrop
 import app.mimo.browser.ui.components.MimoLogo
 import app.mimo.browser.ui.components.MimoScreenHeader
 import app.mimo.browser.ui.components.SiteBadge
+import app.mimo.browser.ui.components.paperRim
 import app.mimo.browser.ui.components.pressScale
 import app.mimo.browser.ui.components.staggeredReveal
 import app.mimo.browser.ui.theme.Unbounded
@@ -192,14 +193,6 @@ private fun TabCard(
         ),
         label = "activeTabBorder",
     )
-    val elevation by animateDpAsState(
-        targetValue = if (active) 6.dp else 0.dp,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioNoBouncy,
-            stiffness = Spring.StiffnessMediumLow,
-        ),
-        label = "activeTabElevation",
-    )
     Surface(
         onClick = {
             haptics.tap()
@@ -224,22 +217,29 @@ private fun TabCard(
             },
         shape = RoundedCornerShape(26.dp),
         color = lerp(
-            MaterialTheme.colorScheme.surfaceContainerHigh,
+            MaterialTheme.colorScheme.surfaceContainerLow,
             MaterialTheme.colorScheme.primaryContainer,
             activeProgress,
         ),
-        border = BorderStroke(
-            borderWidth,
-            lerp(
-                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-                MaterialTheme.colorScheme.primary,
-                activeProgress,
-            ),
-        ),
-        shadowElevation = elevation,
+        border = if (activeProgress > 0.01f) {
+            BorderStroke(
+                borderWidth,
+                lerp(
+                    MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
+                    MaterialTheme.colorScheme.primary,
+                    activeProgress,
+                ),
+            )
+        } else {
+            null
+        },
     ) {
         val orbitPrimary = MaterialTheme.colorScheme.primary
-        Box(Modifier.fillMaxSize()) {
+        Box(
+            Modifier
+                .paperRim()
+                .fillMaxSize(),
+        ) {
             // Decorative orbit in the corner.
             androidx.compose.foundation.Canvas(
                 Modifier
@@ -402,14 +402,12 @@ private fun NewTabCard(onClick: () -> Unit) {
             .height(174.dp)
             .pressScale(interaction, 0.94f),
         shape = RoundedCornerShape(26.dp),
-        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.07f),
-        border = BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.primary.copy(alpha = 0.35f),
-        ),
+        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.06f),
     ) {
         Column(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .paperRim()
+                .fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {

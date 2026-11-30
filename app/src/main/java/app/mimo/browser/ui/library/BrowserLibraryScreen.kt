@@ -64,6 +64,7 @@ import app.mimo.browser.ui.components.MimoIcons
 import app.mimo.browser.ui.components.MimoScreenHeader
 import app.mimo.browser.ui.components.MimoSectionLabel
 import app.mimo.browser.ui.components.SiteBadge
+import app.mimo.browser.ui.components.paperRim
 import app.mimo.browser.ui.components.pressScale
 import app.mimo.browser.ui.util.dateGroupLabel
 import app.mimo.browser.ui.util.formatBytes
@@ -226,10 +227,6 @@ private fun LibrarySegments(
         modifier = modifier.fillMaxWidth(),
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        border = BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-        ),
     ) {
         BoxWithConstraints(
             Modifier
@@ -347,11 +344,12 @@ private fun LibrarySearchField(
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         border = BorderStroke(
             1.dp,
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.18f),
         ),
     ) {
         Row(
             modifier = Modifier
+                .paperRim()
                 .fillMaxSize()
                 .padding(start = 16.dp, end = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -587,14 +585,16 @@ private fun LibraryPageRow(
             .fillMaxWidth()
             .pressScale(interaction, 0.975f),
         shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = MaterialTheme.colorScheme.surfaceContainer,
         border = BorderStroke(
             1.dp,
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.18f),
         ),
     ) {
         Row(
-            modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 8.dp),
+            modifier = Modifier
+                .paperRim()
+                .padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             SiteBadge(url = url, size = 40.dp)
@@ -638,14 +638,16 @@ private fun DownloadRow(
             .fillMaxWidth()
             .pressScale(interaction, 0.975f),
         shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = MaterialTheme.colorScheme.surfaceContainer,
         border = BorderStroke(
             1.dp,
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.18f),
         ),
     ) {
         Row(
-            modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 8.dp),
+            modifier = Modifier
+                .paperRim()
+                .padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Surface(

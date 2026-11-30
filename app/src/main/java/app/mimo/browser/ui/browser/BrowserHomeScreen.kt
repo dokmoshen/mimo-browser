@@ -84,6 +84,7 @@ import app.mimo.browser.ui.components.BrowserIcons
 import app.mimo.browser.ui.components.MimoBackdrop
 import app.mimo.browser.ui.components.MimoIcons
 import app.mimo.browser.ui.components.MimoSectionLabel
+import app.mimo.browser.ui.components.paperRim
 import app.mimo.browser.ui.components.pressScale
 import app.mimo.browser.ui.components.staggeredReveal
 import app.mimo.browser.ui.theme.LocalMimoDarkProgress
@@ -336,15 +337,6 @@ fun BrowserHomeScreen(
                 animationSpec = tween(260, easing = FastOutSlowInEasing),
                 label = "incognitoContent",
             )
-            val incognitoBorder by animateColorAsState(
-                targetValue = if (isPrivate) {
-                    MaterialTheme.colorScheme.tertiary.copy(alpha = 0.4f)
-                } else {
-                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                },
-                animationSpec = tween(260, easing = FastOutSlowInEasing),
-                label = "incognitoBorder",
-            )
             Surface(
                 onClick = {
                     haptics.toggle(isPrivate)
@@ -362,10 +354,20 @@ fun BrowserHomeScreen(
                 shape = CircleShape,
                 color = incognitoContainer,
                 contentColor = incognitoContent,
-                border = BorderStroke(1.dp, incognitoBorder),
-                shadowElevation = 2.dp,
+                border = if (isPrivate) {
+                    BorderStroke(
+                        1.dp,
+                        MaterialTheme.colorScheme.tertiary.copy(alpha = 0.4f),
+                    )
+                } else {
+                    null
+                },
+                shadowElevation = 3.dp,
             ) {
-                Box(contentAlignment = Alignment.Center) {
+                Box(
+                    modifier = Modifier.paperRim(),
+                    contentAlignment = Alignment.Center,
+                ) {
                     IncognitoEye(
                         incognito = isPrivate,
                         tint = incognitoContent,
@@ -381,14 +383,11 @@ fun BrowserHomeScreen(
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.96f),
                 contentColor = MaterialTheme.colorScheme.onSurface,
-                border = BorderStroke(
-                    1.dp,
-                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                ),
-                shadowElevation = 2.dp,
+                shadowElevation = 3.dp,
             ) {
                 Row(
                     modifier = Modifier
+                        .paperRim()
                         .height(46.dp)
                         .padding(horizontal = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -476,14 +475,11 @@ private fun HomeSearchBar(onClick: () -> Unit) {
             .pressScale(interaction, 0.965f),
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        border = BorderStroke(
-            1.dp,
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
-        ),
-        shadowElevation = 4.dp,
+        shadowElevation = 6.dp,
     ) {
         Row(
             modifier = Modifier
+                .paperRim()
                 .fillMaxSize()
                 .padding(start = 8.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -752,15 +748,16 @@ private fun RecentSiteCard(
             .height(84.dp)
             .pressScale(interaction, 0.96f),
         shape = RoundedCornerShape(20.dp),
-        color = scheme.surfaceContainerLow,
+        color = scheme.surfaceContainer,
         contentColor = scheme.onSurface,
         border = BorderStroke(
             1.dp,
-            scheme.outlineVariant.copy(alpha = 0.35f),
+            scheme.outlineVariant.copy(alpha = 0.22f),
         ),
     ) {
         Column(
             modifier = Modifier
+                .paperRim()
                 .fillMaxSize()
                 .padding(horizontal = 10.dp, vertical = 9.dp),
             verticalArrangement = Arrangement.SpaceBetween,

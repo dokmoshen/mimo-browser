@@ -52,6 +52,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -336,6 +337,28 @@ fun AnimatedMimoMark(
             )
         }
     }
+}
+
+@Composable
+fun Modifier.paperRim(
+    color: Color = if (LocalMimoDark.current) {
+        Color.White.copy(alpha = 0.10f)
+    } else {
+        Color.White.copy(alpha = 0.5f)
+    },
+): Modifier = drawWithContent {
+    drawContent()
+    val inset = 14.dp.toPx()
+    drawLine(
+        brush = Brush.horizontalGradient(
+            colors = listOf(Color.Transparent, color, color, Color.Transparent),
+            startX = inset,
+            endX = size.width - inset,
+        ),
+        start = Offset(inset, 0.6.dp.toPx()),
+        end = Offset(size.width - inset, 0.6.dp.toPx()),
+        strokeWidth = 1.dp.toPx(),
+    )
 }
 
 @Composable

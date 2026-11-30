@@ -44,6 +44,7 @@ import app.mimo.browser.ui.components.MimoIcons
 import app.mimo.browser.ui.components.MimoScreenHeader
 import app.mimo.browser.ui.components.MimoSectionLabel
 import app.mimo.browser.ui.components.SiteBadge
+import app.mimo.browser.ui.components.paperRim
 import app.mimo.browser.ui.components.pressScale
 import app.mimo.browser.ui.util.dateGroupLabel
 import app.mimo.browser.ui.util.pluralRu
@@ -179,14 +180,16 @@ private fun HistoryEntryRow(
             .fillMaxWidth()
             .pressScale(interaction, 0.985f),
         shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        color = MaterialTheme.colorScheme.surfaceContainer,
         border = BorderStroke(
             1.dp,
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.18f),
         ),
     ) {
         Row(
-            modifier = Modifier.padding(start = 10.dp, top = 9.dp, bottom = 9.dp, end = 4.dp),
+            modifier = Modifier
+                .paperRim()
+                .padding(start = 10.dp, top = 9.dp, bottom = 9.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             SiteBadge(url = entry.url, size = 40.dp)

@@ -81,6 +81,7 @@ import app.mimo.browser.ui.components.MimoSwitch
 import app.mimo.browser.ui.components.SectionHeader
 import app.mimo.browser.ui.components.backdropBottomColor
 import app.mimo.browser.ui.components.backdropTopColor
+import app.mimo.browser.ui.components.paperRim
 import app.mimo.browser.ui.components.pressScale
 import app.mimo.browser.ui.displayName
 import app.mimo.browser.ui.theme.LocalDesignProgress
@@ -516,17 +517,22 @@ fun BrowserSettingsScreen(
 
 @Composable
 private fun SettingsCard(content: @Composable () -> Unit) {
+    val shape = RoundedCornerShape(28.dp)
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = shape,
+        color = MaterialTheme.colorScheme.surfaceContainer,
         border = BorderStroke(
             1.dp,
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.18f),
         ),
     ) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-            content()
+        Box(Modifier.fillMaxWidth().paperRim()) {
+            Column(
+                Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+            ) {
+                content()
+            }
         }
     }
 }
@@ -812,19 +818,21 @@ private fun AboutCard(
     status: String?,
     onCheck: () -> Unit,
 ) {
+    val shape = RoundedCornerShape(28.dp)
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(28.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = shape,
+        color = MaterialTheme.colorScheme.surfaceContainer,
         border = BorderStroke(
             1.dp,
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.18f),
         ),
     ) {
-        Column(
-            modifier = Modifier.padding(20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
+        Box(Modifier.fillMaxWidth().paperRim()) {
+            Column(
+                modifier = Modifier.padding(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
             AnimatedMimoMark(
                 modifier = Modifier.size(58.dp),
                 color = MaterialTheme.colorScheme.primary,
@@ -897,6 +905,7 @@ private fun AboutCard(
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
             )
+            }
         }
     }
 }

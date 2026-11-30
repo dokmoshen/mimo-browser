@@ -54,6 +54,7 @@ import app.mimo.browser.ui.components.MimoBackdrop
 import app.mimo.browser.ui.components.MimoIcons
 import app.mimo.browser.ui.components.MimoLogo
 import app.mimo.browser.ui.components.SiteBadge
+import app.mimo.browser.ui.components.paperRim
 import app.mimo.browser.ui.components.pressScale
 import app.mimo.browser.ui.components.staggeredReveal
 import app.mimo.browser.web.UrlKit
@@ -139,10 +140,11 @@ private fun ResultsHeader(
                 .height(54.dp),
             shape = CircleShape,
             color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.96f),
-            shadowElevation = 0.dp,
+            shadowElevation = 4.dp,
         ) {
             Row(
                 modifier = Modifier
+                    .paperRim()
                     .fillMaxSize()
                     .padding(start = 2.dp, end = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -319,14 +321,16 @@ private fun SkeletonResultCard(brush: Brush) {
             .fillMaxWidth()
             .height(108.dp),
         shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        color = MaterialTheme.colorScheme.surfaceContainer,
         border = BorderStroke(
             1.dp,
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.18f),
         ),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            modifier = Modifier
+                .paperRim()
+                .padding(horizontal = 16.dp, vertical = 14.dp),
         ) {
             Box(
                 modifier = Modifier
@@ -552,13 +556,17 @@ private fun DuckResultCard(
                 maxStaggerIndex = 8,
             ),
         shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 1f),
+        color = MaterialTheme.colorScheme.surfaceContainer,
         border = BorderStroke(
             1.dp,
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.18f),
         ),
     ) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Column(
+            Modifier
+                .paperRim()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 SiteBadge(url = result.url, size = 40.dp)
                 Spacer(Modifier.width(12.dp))
@@ -624,14 +632,16 @@ private fun ResultsFooter(
             .fillMaxWidth()
             .padding(top = 8.dp),
         shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        color = MaterialTheme.colorScheme.surfaceContainer,
         border = BorderStroke(
             1.dp,
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.18f),
         ),
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 18.dp),
+            modifier = Modifier
+                .paperRim()
+                .padding(horizontal = 20.dp, vertical = 18.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(

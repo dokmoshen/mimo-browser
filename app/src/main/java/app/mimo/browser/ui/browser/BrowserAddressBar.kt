@@ -60,6 +60,7 @@ import kotlinx.coroutines.delay
 import app.mimo.browser.ui.LocalMimoHaptics
 import app.mimo.browser.ui.components.BrowserIcons
 import app.mimo.browser.ui.components.MimoIcons
+import app.mimo.browser.ui.components.paperRim
 import app.mimo.browser.ui.components.pressScale
 import app.mimo.browser.ui.theme.LocalInterfaceBlur
 import app.mimo.browser.ui.theme.LocalMimoDarkProgress
@@ -146,9 +147,13 @@ fun BrowserAddressBar(
                 .pressScale(interaction, 0.965f),
             shape = CircleShape,
             color = if (glass) Color.Transparent else surfaceColor.copy(alpha = 1f),
-            shadowElevation = 0.dp,
+            shadowElevation = 4.dp,
         ) {
-            Box(Modifier.fillMaxSize()) {
+            Box(
+                Modifier
+                    .paperRim()
+                    .fillMaxSize(),
+            ) {
                 if (glass) {
                     val darkProgress = LocalMimoDarkProgress.current
                     fun mix(light: Float, dark: Float) =
