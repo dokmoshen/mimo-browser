@@ -415,6 +415,7 @@ private fun BrowserRootContent(
                 viewModel.tabsOpen.value = true
             },
             onTogglePrivate = { viewModel.toggleHomeIncognito() },
+            onOpenHistory = { viewModel.openLibrary(LibraryTab.HISTORY) },
             onOpenUrl = { viewModel.openUrl(it) },
             onOpenInNewTab = { viewModel.newTab(it) },
             onOpenSearchResult = { viewModel.openUrl(it) },

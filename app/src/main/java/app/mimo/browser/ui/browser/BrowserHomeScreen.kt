@@ -31,8 +31,9 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -40,7 +41,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -112,6 +113,7 @@ fun BrowserHomeScreen(
     onTabs: () -> Unit,
     onTogglePrivate: () -> Unit,
     onOpenRecent: (String) -> Unit = {},
+    onOpenHistory: () -> Unit = {},
 ) {
     val density = LocalDensity.current
     val returning = remember { startAtTop }
@@ -147,166 +149,193 @@ fun BrowserHomeScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .offset(y = (-60).dp)
-                .padding(horizontal = 24.dp),
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .padding(start = 24.dp, end = 24.dp, top = 32.dp, bottom = 92.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
+            verticalArrangement = Arrangement.Top,
         ) {
             val brandFade = { (1f - flight.value).coerceIn(0f, 1f) }
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp),
-                contentAlignment = Alignment.TopCenter,
-            ) {
-                androidx.compose.animation.AnimatedVisibility(
-                    visible = isPrivate,
-                    enter = fadeIn(tween(180)) + expandVertically(
-                        animationSpec = tween(220, easing = FastOutSlowInEasing),
-                    ),
-                    exit = fadeOut(tween(120)) + shrinkVertically(
-                        animationSpec = tween(180, easing = FastOutSlowInEasing),
-                    ),
-                    modifier = Modifier.graphicsLayer { alpha = brandFade() },
-                ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.tertiaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Icon(
-                                MimoIcons.VisibilityOff,
-                                contentDescription = null,
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Spacer(Modifier.width(7.dp))
-                            Text(
-                                "Инкогнито · история не сохраняется",
-                                style = MaterialTheme.typography.labelMedium,
-                            )
-                        }
-                    }
-                }
-            }
-            LivingMimoLogo(
-                modifier = Modifier
-                    .size(76.dp)
-                    .then(
-                        if (returning) Modifier
-                        else Modifier.staggeredReveal(
-                            index = 0,
-                            offsetY = 22.dp,
-                            initialScale = 0.9f,
-                        ),
-                    )
-                    .graphicsLayer { alpha = brandFade() },
-                color = MaterialTheme.colorScheme.primary,
-                accent = MaterialTheme.colorScheme.secondary,
-            )
-            Spacer(Modifier.height(16.dp))
-            Row(
-                modifier = Modifier
-                    .then(
-                        if (returning) Modifier
-                        else Modifier.staggeredReveal(index = 1, offsetY = 16.dp),
-                    )
-                    .graphicsLayer { alpha = brandFade() },
-                verticalAlignment = Alignment.Bottom,
-            ) {
-                Text(
-                    "mimo",
-                    fontFamily = Unbounded,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 30.sp,
-                    letterSpacing = (-1).sp,
-                    color = MaterialTheme.colorScheme.onSurface,
-                )
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    "browser",
-                    style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 2.sp),
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(bottom = 4.dp),
-                )
-            }
-            Spacer(Modifier.height(36.dp))
-            Box(
-                Modifier
-                    .then(
-                        if (returning) Modifier
-                        else Modifier.staggeredReveal(index = 2, offsetY = 24.dp),
-                    )
-                    .onGloballyPositioned {
-                        val bounds = it.boundsInRoot()
-                        searchBounds = bounds
-                        onSearchBoundsChanged(bounds)
-                    }
-                    .graphicsLayer {
-                        val progress = flight.value
-                        val bounds = searchBounds
-                        alpha = searchAlpha * (if (bounds == null) 0f else 1f)
-                        if (bounds != null && bounds.width > 0f && bounds.height > 0f) {
-                            val targetWidth = bounds.width + 24.dp.toPx()
-                            val targetCenterX = bounds.center.x
-                            val targetCenterY = statusBarTop + 35.dp.toPx()
-                            translationX = (targetCenterX - bounds.center.x) * progress
-                            translationY = (targetCenterY - bounds.center.y) * progress
-                            scaleX = 1f + (targetWidth / bounds.width - 1f) * progress
-                            scaleY = 1f + (54.dp.toPx() / bounds.height - 1f) * progress
-                        }
-                        transformOrigin = TransformOrigin(0.5f, 0.5f)
-                    },
-            ) {
-                HomeSearchBar(onClick = onOpenOmnibox)
-            }
-            Spacer(Modifier.height(8.dp))
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(26.dp)
-                    .graphicsLayer { alpha = brandFade() },
-                contentAlignment = Alignment.Center,
-            ) {
-                androidx.compose.animation.AnimatedVisibility(
-                    visible = !isPrivate,
-                    enter = fadeIn(tween(220)) + scaleIn(
-                        initialScale = 0.96f,
-                        animationSpec = tween(240, easing = FastOutSlowInEasing),
-                    ),
-                    exit = fadeOut(tween(130)) + scaleOut(tween(150)),
-                ) {
-                    Text(
-                        greeting,
-                        style = MaterialTheme.typography.labelLarge,
-                        letterSpacing = 0.3.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.9f),
-                    )
-                }
-            }
-            if (recentSites.isNotEmpty()) {
-                Spacer(Modifier.height(14.dp))
+
+            // 1. Brand
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(116.dp)
+                        .height(40.dp),
+                    contentAlignment = Alignment.TopCenter,
+                ) {
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = isPrivate,
+                        enter = fadeIn(tween(180)) + expandVertically(
+                            animationSpec = tween(220, easing = FastOutSlowInEasing),
+                        ),
+                        exit = fadeOut(tween(120)) + shrinkVertically(
+                            animationSpec = tween(180, easing = FastOutSlowInEasing),
+                        ),
+                        modifier = Modifier.graphicsLayer { alpha = brandFade() },
+                    ) {
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.tertiaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(
+                                    MimoIcons.VisibilityOff,
+                                    contentDescription = null,
+                                    modifier = Modifier.size(16.dp),
+                                )
+                                Spacer(Modifier.width(7.dp))
+                                Text(
+                                    "Инкогнито · история не сохраняется",
+                                    style = MaterialTheme.typography.labelMedium,
+                                )
+                            }
+                        }
+                    }
+                }
+                LivingMimoLogo(
+                    modifier = Modifier
+                        .size(68.dp)
+                        .then(
+                            if (returning) Modifier
+                            else Modifier.staggeredReveal(
+                                index = 0,
+                                offsetY = 22.dp,
+                                initialScale = 0.9f,
+                            ),
+                        )
                         .graphicsLayer { alpha = brandFade() },
+                    color = MaterialTheme.colorScheme.primary,
+                    accent = MaterialTheme.colorScheme.secondary,
+                )
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier
+                        .then(
+                            if (returning) Modifier
+                            else Modifier.staggeredReveal(index = 1, offsetY = 16.dp),
+                        )
+                        .graphicsLayer { alpha = brandFade() },
+                    verticalAlignment = Alignment.Bottom,
+                ) {
+                    Text(
+                        "mimo",
+                        fontFamily = Unbounded,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 28.sp,
+                        letterSpacing = (-1).sp,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        "browser",
+                        style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 2.sp),
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(bottom = 4.dp),
+                    )
+                }
+            }
+            Spacer(Modifier.weight(0.45f))
+
+            // 2. Search
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(
+                    Modifier
+                        .then(
+                            if (returning) Modifier
+                            else Modifier.staggeredReveal(index = 2, offsetY = 24.dp),
+                        )
+                        .onGloballyPositioned {
+                            val bounds = it.boundsInRoot()
+                            searchBounds = bounds
+                            onSearchBoundsChanged(bounds)
+                        }
+                        .graphicsLayer {
+                            val progress = flight.value
+                            val bounds = searchBounds
+                            alpha = searchAlpha * (if (bounds == null) 0f else 1f)
+                            if (bounds != null && bounds.width > 0f && bounds.height > 0f) {
+                                val targetWidth = bounds.width + 24.dp.toPx()
+                                val targetCenterX = bounds.center.x
+                                val targetCenterY = statusBarTop + 35.dp.toPx()
+                                translationX = (targetCenterX - bounds.center.x) * progress
+                                translationY = (targetCenterY - bounds.center.y) * progress
+                                scaleX = 1f + (targetWidth / bounds.width - 1f) * progress
+                                scaleY = 1f + (54.dp.toPx() / bounds.height - 1f) * progress
+                            }
+                            transformOrigin = TransformOrigin(0.5f, 0.5f)
+                        },
+                ) {
+                    HomeSearchBar(onClick = onOpenOmnibox)
+                }
+                Spacer(Modifier.height(8.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(24.dp)
+                        .graphicsLayer { alpha = brandFade() },
+                    contentAlignment = Alignment.Center,
                 ) {
                     androidx.compose.animation.AnimatedVisibility(
                         visible = !isPrivate,
-                        enter = fadeIn(tween(240)),
-                        exit = fadeOut(tween(140)),
+                        enter = fadeIn(tween(220)) + scaleIn(
+                            initialScale = 0.96f,
+                            animationSpec = tween(240, easing = FastOutSlowInEasing),
+                        ),
+                        exit = fadeOut(tween(130)) + scaleOut(tween(150)),
                     ) {
-                        RecentSitesRow(
-                            sites = recentSites,
-                            onOpen = onOpenRecent,
+                        Text(
+                            greeting,
+                            style = MaterialTheme.typography.labelLarge,
+                            letterSpacing = 0.3.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.9f),
                         )
                     }
                 }
             }
+            Spacer(Modifier.weight(0.30f))
+
+            // 3. Recent shelf
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(164.dp)
+                    .graphicsLayer { alpha = brandFade() },
+                contentAlignment = Alignment.TopStart,
+            ) {
+                when {
+                    isPrivate -> Unit
+                    recentSites.isEmpty() -> {
+                        Column(Modifier.fillMaxWidth()) {
+                            MimoSectionLabel(
+                                text = "Недавнее",
+                                modifier = Modifier.padding(start = 4.dp),
+                            )
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                "Здесь появятся сайты, которые вы откроете.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                                modifier = Modifier.padding(start = 4.dp, top = 4.dp),
+                            )
+                        }
+                    }
+                    else -> RecentSitesRow(
+                        sites = recentSites,
+                        onOpen = onOpenRecent,
+                        onOpenHistory = onOpenHistory,
+                    )
+                }
+            }
+            Spacer(Modifier.weight(0.25f))
         }
 
         Row(
@@ -472,34 +501,34 @@ private fun HomeSearchBar(onClick: () -> Unit) {
         interactionSource = interaction,
         modifier = Modifier
             .fillMaxWidth()
-            .height(64.dp)
+            .height(60.dp)
             .pressScale(interaction, 0.965f),
         shape = CircleShape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shadowElevation = 6.dp,
+        shadowElevation = 4.dp,
     ) {
         Row(
             modifier = Modifier
                 .paperRim()
                 .fillMaxSize()
-                .padding(start = 8.dp, end = 8.dp),
+                .padding(start = 10.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Surface(
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier.size(48.dp),
+                modifier = Modifier.size(40.dp),
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         MimoIcons.Search,
                         contentDescription = null,
-                        modifier = Modifier.size(22.dp),
+                        modifier = Modifier.size(20.dp),
                     )
                 }
             }
-            Spacer(Modifier.width(14.dp))
+            Spacer(Modifier.width(12.dp))
             Text(
                 "Поиск или адрес",
                 style = MaterialTheme.typography.titleMedium,
@@ -510,13 +539,13 @@ private fun HomeSearchBar(onClick: () -> Unit) {
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.surfaceContainerHighest,
                 contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(36.dp),
+                modifier = Modifier.size(34.dp),
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         BrowserIcons.ArrowForward,
                         contentDescription = null,
-                        modifier = Modifier.size(18.dp),
+                        modifier = Modifier.size(17.dp),
                     )
                 }
             }
@@ -693,35 +722,51 @@ private fun IncognitoWash(
 private fun RecentSitesRow(
     sites: List<RecentSite>,
     onOpen: (String) -> Unit,
+    onOpenHistory: () -> Unit,
 ) {
-    val centered = sites.size < 3
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start,
-    ) {
-        MimoSectionLabel(
-            text = "Недавнее",
-            modifier = if (centered) Modifier else Modifier.padding(start = 4.dp),
-        )
-        Spacer(Modifier.height(8.dp))
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val cardWidth = (maxWidth - 16.dp) / 3
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(
-                    8.dp,
-                    Alignment.CenterHorizontally,
-                ),
+    val haptics = LocalMimoHaptics.current
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            MimoSectionLabel(
+                text = "Недавнее",
+                modifier = Modifier.padding(start = 4.dp),
+            )
+            Spacer(Modifier.weight(1f))
+            Surface(
+                onClick = {
+                    haptics.tap()
+                    onOpenHistory()
+                },
+                shape = CircleShape,
+                color = Color.Transparent,
+                contentColor = MaterialTheme.colorScheme.primary,
             ) {
-                sites.take(3).forEachIndexed { index, site ->
-                    RecentSiteCard(
-                        site = site,
-                        onOpen = onOpen,
-                        modifier = Modifier
-                            .width(cardWidth)
-                            .staggeredReveal(index = 4 + index, offsetY = 16.dp),
-                    )
-                }
+                Text(
+                    "История",
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                )
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        LazyRow(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(108.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            itemsIndexed(sites.take(4), key = { _, site -> site.url }) { index, site ->
+                RecentSiteCard(
+                    site = site,
+                    onOpen = onOpen,
+                    modifier = Modifier
+                        .width(156.dp)
+                        .height(108.dp)
+                        .staggeredReveal(index = 3 + index, offsetY = 16.dp),
+                )
             }
         }
     }
@@ -746,7 +791,6 @@ private fun RecentSiteCard(
         },
         interactionSource = interaction,
         modifier = modifier
-            .height(84.dp)
             .pressScale(interaction, 0.96f),
         shape = RoundedCornerShape(MimoRadii.medium),
         color = scheme.surfaceContainer,
@@ -760,14 +804,13 @@ private fun RecentSiteCard(
             modifier = Modifier
                 .paperRim()
                 .fillMaxSize()
-                .padding(horizontal = 10.dp, vertical = 9.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
+                .padding(horizontal = 12.dp, vertical = 10.dp),
         ) {
             Surface(
                 shape = CircleShape,
                 color = scheme.primaryContainer,
                 contentColor = scheme.onPrimaryContainer,
-                modifier = Modifier.size(26.dp),
+                modifier = Modifier.size(28.dp),
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Text(
@@ -777,24 +820,23 @@ private fun RecentSiteCard(
                     )
                 }
             }
-            Column {
-                Text(
-                    host,
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = scheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(Modifier.height(1.dp))
-                Text(
-                    title,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = scheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                host,
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold,
+                color = scheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.height(1.dp))
+            Text(
+                title,
+                style = MaterialTheme.typography.bodySmall,
+                color = scheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

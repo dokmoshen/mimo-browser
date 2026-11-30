@@ -101,6 +101,7 @@ fun BrowserContent(
     onOpenOmnibox: () -> Unit,
     onTabs: () -> Unit,
     onTogglePrivate: () -> Unit,
+    onOpenHistory: () -> Unit,
     onOpenUrl: (String) -> Unit,
     onOpenInNewTab: (String) -> Unit,
     onOpenSearchResult: (String) -> Unit,
@@ -294,6 +295,7 @@ fun BrowserContent(
                     onTabs = onTabs,
                     onTogglePrivate = onTogglePrivate,
                     onOpenRecent = onOpenUrl,
+                    onOpenHistory = onOpenHistory,
                 )
             }
             PageTransitionLayer(
