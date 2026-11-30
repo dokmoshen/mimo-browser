@@ -101,23 +101,28 @@ fun BrowserHomeScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .offset(y = (-36).dp)
+                .offset(y = (-60).dp)
                 .padding(horizontal = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
             val brandFade = { (1f - flight.value).coerceIn(0f, 1f) }
-            AnimatedVisibility(
-                visible = isPrivate,
-                enter = fadeIn(tween(180)) + expandVertically(
-                    animationSpec = tween(220, easing = FastOutSlowInEasing),
-                ),
-                exit = fadeOut(tween(120)) + shrinkVertically(
-                    animationSpec = tween(180, easing = FastOutSlowInEasing),
-                ),
-                modifier = Modifier.graphicsLayer { alpha = brandFade() },
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp),
+                contentAlignment = Alignment.TopCenter,
             ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = isPrivate,
+                    enter = fadeIn(tween(180)) + expandVertically(
+                        animationSpec = tween(220, easing = FastOutSlowInEasing),
+                    ),
+                    exit = fadeOut(tween(120)) + shrinkVertically(
+                        animationSpec = tween(180, easing = FastOutSlowInEasing),
+                    ),
+                    modifier = Modifier.graphicsLayer { alpha = brandFade() },
+                ) {
                     Surface(
                         shape = CircleShape,
                         color = MaterialTheme.colorScheme.tertiaryContainer,
@@ -139,7 +144,6 @@ fun BrowserHomeScreen(
                             )
                         }
                     }
-                    Spacer(Modifier.height(18.dp))
                 }
             }
             MimoLogo(
