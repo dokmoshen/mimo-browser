@@ -13,8 +13,8 @@ android {
         applicationId = "app.mimo.browser"
         minSdk = 28
         targetSdk = 37
-        versionCode = 41
-        versionName = "0.2.8"
+        versionCode = 42
+        versionName = "0.2.9"
     }
 
     buildFeatures {

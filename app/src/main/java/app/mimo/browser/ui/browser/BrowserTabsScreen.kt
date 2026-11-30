@@ -310,6 +310,16 @@ private fun TabCard(
                         )
                     }
                 }
+                if (active) {
+                    MimoLogo(
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(8.dp)
+                            .size(14.dp),
+                        color = accent,
+                        accent = MaterialTheme.colorScheme.secondary,
+                    )
+                }
             }
             Spacer(Modifier.height(8.dp))
             Text(
@@ -428,11 +438,10 @@ private fun TabListRow(
                     color = accent,
                 )
             } else if (active) {
-                Box(
-                    Modifier
-                        .size(7.dp)
-                        .clip(CircleShape)
-                        .background(accent),
+                MimoLogo(
+                    modifier = Modifier.size(12.dp),
+                    color = accent,
+                    accent = MaterialTheme.colorScheme.secondary,
                 )
             }
             IconButton(

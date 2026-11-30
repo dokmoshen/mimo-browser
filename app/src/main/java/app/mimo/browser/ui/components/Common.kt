@@ -106,6 +106,7 @@ fun MimoBackdrop(
 ) {
     val darkProgress = LocalMimoDarkProgress.current
     val designProgress = LocalDesignProgress.current
+    val isDarkBackdrop = LocalMimoDark.current
     val scheme = MaterialTheme.colorScheme
     val blur = LocalInterfaceBlur.current
     val ambient = LocalAmbientTint.current
@@ -225,6 +226,27 @@ fun MimoBackdrop(
                 .fillMaxSize()
                 .graphicsLayer { alpha = 1f - designProgress },
         )
+        Canvas(Modifier.fillMaxSize()) {
+            drawRect(
+                brush = Brush.verticalGradient(
+                    colors = listOf(
+                        Color.White.copy(alpha = if (isDarkBackdrop) 0.035f else 0.10f),
+                        Color.Transparent,
+                    ),
+                    endY = size.height * 0.30f,
+                ),
+            )
+            drawRect(
+                brush = Brush.radialGradient(
+                    colors = listOf(
+                        Color.Transparent,
+                        Color.Black.copy(alpha = if (isDarkBackdrop) 0.18f else 0.05f),
+                    ),
+                    center = Offset(size.width / 2f, size.height * 0.45f),
+                    radius = size.maxDimension * 0.82f,
+                ),
+            )
+        }
         content()
     }
 }

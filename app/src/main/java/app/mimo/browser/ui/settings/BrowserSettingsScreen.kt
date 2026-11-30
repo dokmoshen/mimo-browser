@@ -527,7 +527,10 @@ private fun SettingsChapter(
             .fillMaxWidth()
             .padding(start = 4.dp, end = 4.dp, top = 22.dp, bottom = 4.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Text(
                 number,
                 style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.sp),
@@ -539,6 +542,14 @@ private fun SettingsChapter(
                 title,
                 style = MaterialTheme.typography.titleLarge,
                 color = MaterialTheme.colorScheme.onSurface,
+            )
+            Spacer(Modifier.weight(1f))
+            MimoLogo(
+                modifier = Modifier
+                    .size(14.dp)
+                    .graphicsLayer { alpha = 0.32f },
+                color = MaterialTheme.colorScheme.primary,
+                accent = MaterialTheme.colorScheme.secondary,
             )
         }
         Spacer(Modifier.height(2.dp))
