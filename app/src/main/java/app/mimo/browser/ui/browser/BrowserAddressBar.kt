@@ -107,6 +107,7 @@ fun BrowserAddressBar(
                 wasLoading = true
                 showDone = false
             } else if (wasLoading) {
+                haptics.tick()
                 showDone = true
                 delay(680)
                 showDone = false

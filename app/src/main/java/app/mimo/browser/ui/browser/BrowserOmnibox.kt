@@ -12,6 +12,8 @@ import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -31,7 +33,7 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -64,6 +66,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -83,6 +86,8 @@ import app.mimo.browser.ui.components.MimoChip
 import app.mimo.browser.ui.components.MimoIcons
 import app.mimo.browser.ui.components.MimoSectionLabel
 import app.mimo.browser.ui.components.SiteBadge
+import app.mimo.browser.ui.components.pressScale
+import app.mimo.browser.ui.components.staggeredReveal
 import app.mimo.browser.web.UrlKit
 import kotlinx.coroutines.launch
 
@@ -554,10 +559,14 @@ private fun OmniboxSuggestions(
                         )
                     }
                 }
-                items(suggestions, key = { it.kind.name + it.url + it.title }) { suggestion ->
+                itemsIndexed(
+                    suggestions,
+                    key = { _, suggestion -> suggestion.kind.name + suggestion.url + suggestion.title },
+                ) { index, suggestion ->
                     SuggestionRow(
                         suggestion = suggestion,
                         query = query,
+                        index = index,
                         onClick = { onOpenSuggestion(suggestion) },
                     )
                 }
@@ -570,13 +579,33 @@ private fun OmniboxSuggestions(
 private fun SuggestionRow(
     suggestion: OmniboxSuggestion,
     query: String,
+    index: Int,
     onClick: () -> Unit,
 ) {
     val interaction = remember { MutableInteractionSource() }
+    val iconScale = remember { Animatable(0.62f) }
+    LaunchedEffect(Unit) {
+        iconScale.animateTo(
+            targetValue = 1f,
+            animationSpec = spring(
+                dampingRatio = 0.38f,
+                stiffness = Spring.StiffnessMedium,
+            ),
+        )
+    }
     Surface(
         onClick = onClick,
         interactionSource = interaction,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .staggeredReveal(
+                index = index,
+                baseDelayMs = 18,
+                stepMs = 26,
+                offsetY = 10.dp,
+                maxStaggerIndex = 7,
+            )
+            .pressScale(interaction, 0.985f),
         shape = RoundedCornerShape(20.dp),
         color = Color.Transparent,
     ) {
@@ -584,33 +613,42 @@ private fun SuggestionRow(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            when (suggestion.kind) {
-                SuggestionKind.SEARCH -> {
-                    Surface(
-                        modifier = Modifier.size(40.dp),
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(MimoIcons.Search, contentDescription = null, modifier = Modifier.size(19.dp))
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .graphicsLayer {
+                        scaleX = iconScale.value
+                        scaleY = iconScale.value
+                    },
+            ) {
+                when (suggestion.kind) {
+                    SuggestionKind.SEARCH -> {
+                        Surface(
+                            modifier = Modifier.size(40.dp),
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(MimoIcons.Search, contentDescription = null, modifier = Modifier.size(19.dp))
+                            }
                         }
                     }
-                }
-                SuggestionKind.URL -> {
-                    Surface(
-                        modifier = Modifier.size(40.dp),
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.secondaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(BrowserIcons.Globe, contentDescription = null, modifier = Modifier.size(20.dp))
+                    SuggestionKind.URL -> {
+                        Surface(
+                            modifier = Modifier.size(40.dp),
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                Icon(BrowserIcons.Globe, contentDescription = null, modifier = Modifier.size(20.dp))
+                            }
                         }
                     }
-                }
-                SuggestionKind.BOOKMARK, SuggestionKind.HISTORY -> {
-                    SiteBadge(url = suggestion.url, size = 40.dp)
+                    SuggestionKind.BOOKMARK, SuggestionKind.HISTORY -> {
+                        SiteBadge(url = suggestion.url, size = 40.dp)
+                    }
                 }
             }
             Spacer(Modifier.width(12.dp))
@@ -635,7 +673,11 @@ private fun SuggestionRow(
                     )
                 } else {
                     Text(
-                        text = suggestion.title.ifBlank { suggestion.subtitle },
+                        text = highlightedMatch(
+                            text = suggestion.title.ifBlank { suggestion.subtitle },
+                            query = query,
+                            color = MaterialTheme.colorScheme.primary,
+                        ),
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
@@ -668,5 +710,28 @@ private fun SuggestionRow(
                 modifier = Modifier.size(16.dp),
             )
         }
+    }
+}
+
+private fun highlightedMatch(
+    text: String,
+    query: String,
+    color: Color,
+): AnnotatedString {
+    val term = query.trim()
+    if (term.isEmpty()) return AnnotatedString(text)
+    val start = text.indexOf(term, ignoreCase = true)
+    if (start < 0) return AnnotatedString(text)
+    return buildAnnotatedString {
+        append(text.substring(0, start))
+        withStyle(
+            SpanStyle(
+                color = color,
+                fontWeight = FontWeight.SemiBold,
+            ),
+        ) {
+            append(text.substring(start, start + term.length))
+        }
+        append(text.substring(start + term.length))
     }
 }

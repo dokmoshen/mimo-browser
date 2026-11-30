@@ -65,6 +65,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
@@ -104,6 +107,8 @@ fun BrowserSurfaceHost(
     canGoForward: Boolean,
     desktopMode: Boolean,
     hasPage: Boolean,
+    pageLoading: Boolean = false,
+    pageProgress: Float = 0f,
     backdrop: GlassBackdrop? = null,
     onDockBounds: (Rect?) -> Unit = {},
     pageBlurred: Boolean = false,
@@ -279,6 +284,27 @@ fun BrowserSurfaceHost(
                     ),
                 )
                 return clamped - orbBaseCenter
+            }
+
+            fun snapOrbToEdge() {
+                val center = orbBaseCenter + orbTranslation.value
+                val targetX = if (center.x < widthPx / 2f) {
+                    orbEdge + orbRadius
+                } else {
+                    widthPx - orbEdge - orbRadius
+                }
+                val target = clampOrb(Offset(targetX - orbBaseCenter.x, orbTranslation.value.y))
+                haptics.tick()
+                orbOffsetState.value = target
+                scope.launch {
+                    orbTranslation.animateTo(
+                        targetValue = target,
+                        animationSpec = spring(
+                            dampingRatio = 0.7f,
+                            stiffness = Spring.StiffnessMediumLow,
+                        ),
+                    )
+                }
             }
 
             LaunchedEffect(collapsed) {
@@ -470,6 +496,8 @@ fun BrowserSurfaceHost(
                                 .pointerInput(Unit) {
                                     detectDragGestures(
                                         onDragStart = { haptics.press() },
+                                        onDragEnd = { snapOrbToEdge() },
+                                        onDragCancel = { snapOrbToEdge() },
                                         onDrag = { change, dragAmount ->
                                             change.consume()
                                             val next = clampOrb(
@@ -492,11 +520,70 @@ fun BrowserSurfaceHost(
                                 },
                             contentAlignment = Alignment.Center,
                         ) {
-                            MimoLogo(
-                                Modifier.size(26.dp),
-                                color = MaterialTheme.colorScheme.primary,
-                                accent = MaterialTheme.colorScheme.secondary,
-                            )
+                            Box(
+                                modifier = Modifier.size(44.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                AnimatedVisibility(
+                                    visible = pageLoading,
+                                    enter = fadeIn(tween(140)) + scaleIn(
+                                        initialScale = 0.82f,
+                                        animationSpec = spring(
+                                            dampingRatio = 0.5f,
+                                            stiffness = Spring.StiffnessMedium,
+                                        ),
+                                    ),
+                                    exit = fadeOut(tween(220)),
+                                ) {
+                                    val progress by animateFloatAsState(
+                                        targetValue = pageProgress.coerceIn(0f, 1f),
+                                        animationSpec = tween(
+                                            280,
+                                            easing = FastOutSlowInEasing,
+                                        ),
+                                        label = "orbPageProgress",
+                                    )
+                                    val ringColor = MaterialTheme.colorScheme.primary
+                                    Canvas(Modifier.fillMaxSize()) {
+                                        val stroke = 2.dp.toPx()
+                                        val inset = stroke / 2f + 1.dp.toPx()
+                                        val arcSize = Size(
+                                            width = size.width - inset * 2f,
+                                            height = size.height - inset * 2f,
+                                        )
+                                        val topLeft = Offset(inset, inset)
+                                        drawArc(
+                                            color = ringColor.copy(alpha = 0.16f),
+                                            startAngle = -90f,
+                                            sweepAngle = 360f,
+                                            useCenter = false,
+                                            topLeft = topLeft,
+                                            size = arcSize,
+                                            style = Stroke(
+                                                width = stroke,
+                                                cap = StrokeCap.Round,
+                                            ),
+                                        )
+                                        drawArc(
+                                            color = ringColor,
+                                            startAngle = -90f,
+                                            sweepAngle = 360f * progress,
+                                            useCenter = false,
+                                            topLeft = topLeft,
+                                            size = arcSize,
+                                            style = Stroke(
+                                                width = stroke,
+                                                cap = StrokeCap.Round,
+                                            ),
+                                        )
+                                    }
+                                }
+                                MimoLogo(
+                                    Modifier.size(26.dp),
+                                    color = MaterialTheme.colorScheme.primary,
+                                    accent = MaterialTheme.colorScheme.secondary,
+                                )
+                            }
                         }
                     }
                 }

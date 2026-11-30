@@ -1,6 +1,12 @@
 package app.mimo.browser.ui.browser
 
 import android.animation.ValueAnimator
+import android.content.Context
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -8,6 +14,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -64,6 +71,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -110,6 +118,11 @@ fun BrowserHomeScreen(
     val statusBarTop = WindowInsets.statusBars.getTop(density).toFloat()
     val searchAlpha = if (omniboxOpen) 0f else 1f
     val greeting = rememberGreeting()
+    val haptics = LocalMimoHaptics.current
+    val densityPx = LocalDensity.current
+    val parallax = rememberTiltParallax(
+        maxPx = with(densityPx) { 4.dp.toPx() },
+    )
 
     LaunchedEffect(Unit) {
         if (!returning || flight.value == 0f) return@LaunchedEffect
@@ -126,7 +139,8 @@ fun BrowserHomeScreen(
         onDispose { onSearchBoundsChanged(null) }
     }
 
-    MimoBackdrop {
+    MimoBackdrop(parallax = parallax) {
+        TimeOfDayTint(greeting = greeting)
         IncognitoWash(isPrivate = isPrivate, statusBarTop = statusBarTop)
         Column(
             modifier = Modifier
@@ -332,7 +346,10 @@ fun BrowserHomeScreen(
                 label = "incognitoBorder",
             )
             Surface(
-                onClick = onTogglePrivate,
+                onClick = {
+                    haptics.toggle(isPrivate)
+                    onTogglePrivate()
+                },
                 modifier = Modifier
                     .size(46.dp)
                     .semantics {
@@ -357,7 +374,10 @@ fun BrowserHomeScreen(
                 }
             }
             Surface(
-                onClick = onTabs,
+                onClick = {
+                    haptics.tap()
+                    onTabs()
+                },
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.96f),
                 contentColor = MaterialTheme.colorScheme.onSurface,
@@ -379,11 +399,28 @@ fun BrowserHomeScreen(
                         modifier = Modifier.size(21.dp),
                     )
                     Spacer(Modifier.width(7.dp))
-                    Text(
-                        if (tabCount > 99) "99" else tabCount.toString(),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                    )
+                    AnimatedContent(
+                        targetState = tabCount,
+                        transitionSpec = {
+                            (scaleIn(
+                                initialScale = 0.55f,
+                                animationSpec = spring(
+                                    dampingRatio = 0.4f,
+                                    stiffness = Spring.StiffnessMedium,
+                                ),
+                            ) + fadeIn(tween(120))).togetherWith(
+                                scaleOut(targetScale = 0.6f, animationSpec = tween(90)) +
+                                    fadeOut(tween(90)),
+                            )
+                        },
+                        label = "homeTabCount",
+                    ) { count ->
+                        Text(
+                            if (count > 99) "99" else count.toString(),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
                 }
             }
         }
@@ -580,6 +617,26 @@ private fun LivingMimoLogo(
 }
 
 @Composable
+private fun TimeOfDayTint(greeting: String) {
+    val color = when (greeting) {
+        "Доброе утро" -> MaterialTheme.colorScheme.secondary
+        "Добрый день" -> MaterialTheme.colorScheme.primary
+        "Добрый вечер" -> MaterialTheme.colorScheme.tertiary
+        else -> MaterialTheme.colorScheme.primary
+    }
+    Canvas(Modifier.fillMaxSize()) {
+        drawRect(
+            brush = Brush.verticalGradient(
+                listOf(
+                    color.copy(alpha = 0.035f),
+                    Color.Transparent,
+                ),
+            ),
+        )
+    }
+}
+
+@Composable
 private fun IncognitoWash(
     isPrivate: Boolean,
     statusBarTop: Float,
@@ -771,4 +828,47 @@ private fun greetingFor(time: LocalTime): String = when (time.hour) {
     in 12..17 -> "Добрый день"
     in 18..22 -> "Добрый вечер"
     else -> "Доброй ночи"
+}
+
+@Composable
+private fun rememberTiltParallax(maxPx: Float): () -> Offset {
+    val context = LocalContext.current
+    val animatorsEnabled = remember { ValueAnimator.areAnimatorsEnabled() }
+    val offset = remember { mutableStateOf(Offset.Zero) }
+    DisposableEffect(context, animatorsEnabled) {
+        if (!animatorsEnabled) {
+            offset.value = Offset.Zero
+            return@DisposableEffect onDispose {}
+        }
+        val manager = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
+        val sensor = manager?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+        if (manager == null || sensor == null) {
+            return@DisposableEffect onDispose {}
+        }
+        val gravity = FloatArray(3)
+        var seeded = false
+        val listener = object : SensorEventListener {
+            override fun onSensorChanged(event: SensorEvent) {
+                if (event.values.size < 3) return
+                if (!seeded) {
+                    gravity[0] = event.values[0]
+                    gravity[1] = event.values[1]
+                    gravity[2] = event.values[2]
+                    seeded = true
+                    return
+                }
+                for (index in 0..2) {
+                    gravity[index] = gravity[index] * 0.86f + event.values[index] * 0.14f
+                }
+                val x = (gravity[0] / 9.81f).coerceIn(-1f, 1f)
+                val z = (gravity[2] / 9.81f).coerceIn(-1f, 1f)
+                offset.value = Offset(-x * maxPx, z * maxPx)
+            }
+
+            override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+        }
+        manager.registerListener(listener, sensor, SensorManager.SENSOR_DELAY_UI)
+        onDispose { manager.unregisterListener(listener) }
+    }
+    return { offset.value }
 }

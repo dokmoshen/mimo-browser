@@ -1,5 +1,14 @@
 package app.mimo.browser.ui.browser
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -35,11 +44,28 @@ fun TabCountBadge(
         contentColor = MaterialTheme.colorScheme.onPrimary,
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Text(
-                if (count > 99) "99" else count.toString(),
-                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                modifier = Modifier.padding(horizontal = 7.dp),
-            )
+            AnimatedContent(
+                targetState = count,
+                transitionSpec = {
+                    (scaleIn(
+                        initialScale = 0.55f,
+                        animationSpec = spring(
+                            dampingRatio = 0.42f,
+                            stiffness = Spring.StiffnessMedium,
+                        ),
+                    ) + fadeIn(tween(120))).togetherWith(
+                        scaleOut(targetScale = 0.6f, animationSpec = tween(90)) +
+                            fadeOut(tween(90)),
+                    )
+                },
+                label = "tabCountBadge",
+            ) { value ->
+                Text(
+                    if (value > 99) "99" else value.toString(),
+                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                    modifier = Modifier.padding(horizontal = 7.dp),
+                )
+            }
         }
     }
 }

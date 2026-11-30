@@ -461,6 +461,8 @@ private fun BrowserRootContent(
                 canGoForward = activeState?.canGoForward == true,
                 desktopMode = settings.desktopMode,
                 hasPage = activeState?.isHome == false,
+                pageLoading = activeState?.isLoading == true,
+                pageProgress = (activeState?.progress ?: 0) / 100f,
                 backdrop = glassBackdrop,
                 onDockBounds = { dockBounds = it },
                 pageBlurred = pageBlurred,

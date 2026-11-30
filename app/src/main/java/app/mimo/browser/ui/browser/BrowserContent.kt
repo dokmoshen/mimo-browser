@@ -78,6 +78,7 @@ import app.mimo.browser.ui.components.MimoBackdrop
 import app.mimo.browser.ui.theme.LocalInterfaceBlur
 import app.mimo.browser.ui.components.MimoIcons
 import app.mimo.browser.ui.components.MimoLogo
+import app.mimo.browser.ui.components.staggeredReveal
 import app.mimo.browser.search.DuckDuckGo
 import app.mimo.browser.search.DuckSearchState
 import app.mimo.browser.web.BrowserTab
@@ -567,7 +568,9 @@ private fun PageErrorOverlay(
             Spacer(Modifier.weight(0.7f))
             BrowserArt(
                 kind = BrowserIllustration.GLOBE,
-                modifier = Modifier.width(200.dp),
+                modifier = Modifier
+                    .width(200.dp)
+                    .staggeredReveal(index = 0, offsetY = 16.dp),
             )
             Spacer(Modifier.height(6.dp))
             Text(

@@ -1,6 +1,13 @@
 package app.mimo.browser.ui.browser
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -27,10 +34,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -258,40 +268,107 @@ private fun ResultsHeader(
 
 @Composable
 private fun LoadingBody() {
+    val transition = rememberInfiniteTransition(label = "searchShimmer")
+    val shift by transition.animateFloat(
+        initialValue = -0.35f,
+        targetValue = 1.35f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(1300, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart,
+        ),
+        label = "searchShimmerShift",
+    )
+    val base = MaterialTheme.colorScheme.surfaceContainerHigh
+    val highlight = MaterialTheme.colorScheme.surfaceBright
+    val brush = Brush.linearGradient(
+        colors = listOf(base, highlight, base),
+        start = Offset(shift * 900f, 0f),
+        end = Offset(shift * 900f + 320f, 320f),
+    )
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(bottom = 90.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
+            .padding(horizontal = 16.dp),
     ) {
-        Surface(
-            modifier = Modifier.size(66.dp),
-            shape = CircleShape,
-            color = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        Spacer(Modifier.height(10.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            MimoLogo(
+                Modifier.size(26.dp),
+                color = MaterialTheme.colorScheme.primary,
+                accent = MaterialTheme.colorScheme.secondary,
+            )
+            Spacer(Modifier.width(9.dp))
+            Text(
+                "Ищем в DuckDuckGo…",
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
+        Spacer(Modifier.height(12.dp))
+        repeat(4) {
+            SkeletonResultCard(brush = brush)
+            Spacer(Modifier.height(8.dp))
+        }
+    }
+}
+
+@Composable
+private fun SkeletonResultCard(brush: Brush) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(108.dp),
+        shape = RoundedCornerShape(20.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        border = BorderStroke(
+            1.dp,
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+        ),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
         ) {
-            Box(contentAlignment = Alignment.Center) {
-                MimoLogo(
-                    Modifier.size(38.dp),
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                    accent = MaterialTheme.colorScheme.secondary,
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(brush),
+            )
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Box(
+                    Modifier
+                        .fillMaxWidth(0.58f)
+                        .height(14.dp)
+                        .clip(RoundedCornerShape(7.dp))
+                        .background(brush),
+                )
+                Spacer(Modifier.height(6.dp))
+                Box(
+                    Modifier
+                        .fillMaxWidth(0.32f)
+                        .height(10.dp)
+                        .clip(RoundedCornerShape(5.dp))
+                        .background(brush),
+                )
+                Spacer(Modifier.height(11.dp))
+                Box(
+                    Modifier
+                        .fillMaxWidth(0.94f)
+                        .height(10.dp)
+                        .clip(RoundedCornerShape(5.dp))
+                        .background(brush),
+                )
+                Spacer(Modifier.height(5.dp))
+                Box(
+                    Modifier
+                        .fillMaxWidth(0.72f)
+                        .height(10.dp)
+                        .clip(RoundedCornerShape(5.dp))
+                        .background(brush),
                 )
             }
         }
-        Spacer(Modifier.height(16.dp))
-        Text(
-            "Ищем в DuckDuckGo…",
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.onSurface,
-        )
-        Spacer(Modifier.height(4.dp))
-        Text(
-            "Только результаты, без страницы поисковика.",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-        )
     }
 }
 
@@ -303,7 +380,8 @@ private fun ErrorBody(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 28.dp, vertical = 40.dp),
+            .padding(horizontal = 28.dp, vertical = 40.dp)
+            .staggeredReveal(index = 0, offsetY = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
@@ -362,7 +440,8 @@ private fun EmptyBody(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 28.dp, vertical = 40.dp),
+            .padding(horizontal = 28.dp, vertical = 40.dp)
+            .staggeredReveal(index = 0, offsetY = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {

@@ -126,6 +126,7 @@ class BrowserEngine(
     private var nextId = 1L
     private var settings = BrowserSettings()
     private val defaultUserAgent = WebSettings.getDefaultUserAgent(context)
+    private var warmView: WebView? = null
 
     private val _tabList = MutableStateFlow<List<BrowserTab>>(emptyList())
     val tabList: StateFlow<List<BrowserTab>> = _tabList.asStateFlow()
@@ -159,6 +160,17 @@ class BrowserEngine(
 
     init {
         // The first tab is created by the ViewModel once saved tabs are known.
+        // Warm the renderer now so the first real tab opens without the cold
+        // WebView startup cost (and without a white first frame).
+        warmUp()
+    }
+
+    fun warmUp() {
+        if (warmView != null) return
+        val view = MimoWebView(context)
+        setupWebView(view)
+        view.loadUrl("about:blank")
+        warmView = view
     }
 
     fun applySettings(newSettings: BrowserSettings, reload: Boolean = false) {
@@ -178,7 +190,7 @@ class BrowserEngine(
             ?.takeIf { !it.current.isHome }
             ?.let { capturePageSnapshot(it.webView) }
         val id = nextId++
-        val webView = MimoWebView(context)
+        val webView = warmView.also { warmView = null } ?: MimoWebView(context)
         setupWebView(webView)
         val tab = BrowserTab(id, webView, ::publish)
         tab.update { it.copy(isDesktop = settings.desktopMode, isPrivate = private) }
@@ -457,6 +469,8 @@ class BrowserEngine(
         _fullscreen.value = null
         tabs.values.forEach { runCatching { it.webView.destroy() } }
         tabs.clear()
+        runCatching { warmView?.destroy() }
+        warmView = null
         _tabList.value = emptyList()
         _snapshots.value = emptyList()
         _activeTab.value = null

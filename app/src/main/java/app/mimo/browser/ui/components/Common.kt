@@ -20,6 +20,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.InteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -61,6 +62,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -98,6 +100,7 @@ fun backdropBottomColor(): Color = animateColorAsState(
 @Composable
 fun MimoBackdrop(
     modifier: Modifier = Modifier,
+    parallax: () -> Offset = { Offset.Zero },
     content: @Composable BoxScope.() -> Unit,
 ) {
     val darkProgress = LocalMimoDarkProgress.current
@@ -127,12 +130,17 @@ fun MimoBackdrop(
                 .fillMaxSize()
                 .graphicsLayer { alpha = designProgress },
         ) {
+            val shift = parallax()
             val step = 26.dp.toPx()
             var x = step / 2f
             while (x < size.width) {
                 var y = step / 2f
                 while (y < size.height) {
-                    drawCircle(dotColor, radius = 1.1.dp.toPx(), center = Offset(x, y))
+                    drawCircle(
+                        dotColor,
+                        radius = 1.1.dp.toPx(),
+                        center = Offset(x + shift.x, y + shift.y),
+                    )
                     y += step
                 }
                 x += step
@@ -143,32 +151,36 @@ fun MimoBackdrop(
                 .fillMaxSize()
                 .graphicsLayer { alpha = 1f - designProgress },
         ) {
+            val shift = parallax()
+            val primaryCenter = Offset(size.width * 0.08f, size.height * 0.04f) + shift
+            val secondaryCenter = Offset(size.width * 0.96f, size.height * 0.18f) + shift
+            val tertiaryCenter = Offset(size.width * 0.16f, size.height * 0.92f) + shift
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(glowPrimary, Color.Transparent),
-                    center = Offset(size.width * 0.08f, size.height * 0.04f),
+                    center = primaryCenter,
                     radius = size.width * 0.95f,
                 ),
                 radius = size.width * 0.95f,
-                center = Offset(size.width * 0.08f, size.height * 0.04f),
+                center = primaryCenter,
             )
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(glowSecondary, Color.Transparent),
-                    center = Offset(size.width * 0.96f, size.height * 0.18f),
+                    center = secondaryCenter,
                     radius = size.width * 0.75f,
                 ),
                 radius = size.width * 0.75f,
-                center = Offset(size.width * 0.96f, size.height * 0.18f),
+                center = secondaryCenter,
             )
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(glowTertiary, Color.Transparent),
-                    center = Offset(size.width * 0.16f, size.height * 0.92f),
+                    center = tertiaryCenter,
                     radius = size.width * 0.85f,
                 ),
                 radius = size.width * 0.85f,
-                center = Offset(size.width * 0.16f, size.height * 0.92f),
+                center = tertiaryCenter,
             )
         }
         if (blur) {
@@ -178,17 +190,20 @@ fun MimoBackdrop(
                     .blur(42.dp),
             ) {
                 val radius = size.width * 0.9f
+                val shift = parallax()
+                val primaryGlow = Offset(size.width * 0.12f, size.height * 0.12f) + shift
+                val secondaryGlow = Offset(size.width * 0.92f, size.height * 0.78f) + shift
                 drawCircle(
                     brush = Brush.radialGradient(
                         colors = listOf(
                             scheme.primary.copy(alpha = mix(0.14f, 0.22f)),
                             Color.Transparent,
                         ),
-                        center = Offset(size.width * 0.12f, size.height * 0.12f),
+                        center = primaryGlow,
                         radius = radius,
                     ),
                     radius = radius,
-                    center = Offset(size.width * 0.12f, size.height * 0.12f),
+                    center = primaryGlow,
                 )
                 drawCircle(
                     brush = Brush.radialGradient(
@@ -196,11 +211,11 @@ fun MimoBackdrop(
                             scheme.secondary.copy(alpha = mix(0.10f, 0.16f)),
                             Color.Transparent,
                         ),
-                        center = Offset(size.width * 0.92f, size.height * 0.78f),
+                        center = secondaryGlow,
                         radius = radius,
                     ),
                     radius = radius,
-                    center = Offset(size.width * 0.92f, size.height * 0.78f),
+                    center = secondaryGlow,
                 )
             }
         }
@@ -318,6 +333,72 @@ fun AnimatedMimoMark(
                 accent,
                 radius = size.minDimension * 0.105f * dotProgress,
                 center = center,
+            )
+        }
+    }
+}
+
+@Composable
+fun MimoSwitch(
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+) {
+    val haptics = LocalMimoHaptics.current
+    val thumb by animateFloatAsState(
+        targetValue = if (checked) 1f else 0f,
+        animationSpec = spring(
+            dampingRatio = 0.5f,
+            stiffness = Spring.StiffnessMediumLow,
+        ),
+        label = "mimoSwitchThumb",
+    )
+    val track by animateColorAsState(
+        targetValue = if (checked) MaterialTheme.colorScheme.primary
+        else MaterialTheme.colorScheme.surfaceContainerHighest,
+        animationSpec = tween(220, easing = FastOutSlowInEasing),
+        label = "mimoSwitchTrack",
+    )
+    val border by animateColorAsState(
+        targetValue = if (checked) MaterialTheme.colorScheme.primary
+        else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+        animationSpec = tween(220, easing = FastOutSlowInEasing),
+        label = "mimoSwitchBorder",
+    )
+    val thumbColor = if (checked) {
+        MaterialTheme.colorScheme.onPrimary
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Surface(
+        modifier = modifier
+            .size(width = 46.dp, height = 28.dp)
+            .alpha(if (enabled) 1f else 0.45f)
+            .toggleable(
+                value = checked,
+                enabled = enabled,
+                role = Role.Switch,
+                onValueChange = {
+                    haptics.toggle(checked)
+                    onCheckedChange(it)
+                },
+            ),
+        shape = CircleShape,
+        color = track,
+        border = BorderStroke(1.dp, border),
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val inset = 3.dp.toPx()
+            val radius = (size.height - inset * 2f) / 2f
+            val travel = size.width - inset * 2f - radius * 2f
+            drawCircle(
+                color = thumbColor,
+                radius = radius,
+                center = Offset(
+                    x = inset + radius + travel * thumb,
+                    y = size.height / 2f,
+                ),
             )
         }
     }
@@ -578,7 +659,8 @@ fun BrowserEmptyState(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 28.dp, vertical = 24.dp),
+            .padding(horizontal = 28.dp, vertical = 24.dp)
+            .staggeredReveal(index = 0, offsetY = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         BrowserArt(kind = kind, modifier = Modifier.width(210.dp))

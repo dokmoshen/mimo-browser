@@ -41,8 +41,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -79,6 +77,7 @@ import app.mimo.browser.ui.components.MimoChip
 import app.mimo.browser.ui.components.MimoIcons
 import app.mimo.browser.ui.components.MimoLogo
 import app.mimo.browser.ui.components.MimoScreenHeader
+import app.mimo.browser.ui.components.MimoSwitch
 import app.mimo.browser.ui.components.SectionHeader
 import app.mimo.browser.ui.components.backdropBottomColor
 import app.mimo.browser.ui.components.backdropTopColor
@@ -635,18 +634,9 @@ private fun SettingSwitchRow(
                 maxLines = 1,
             )
         }
-        Switch(
+        MimoSwitch(
             checked = checked,
             onCheckedChange = onCheckedChange,
-            modifier = Modifier.size(width = 44.dp, height = 28.dp),
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
-                checkedTrackColor = MaterialTheme.colorScheme.primary,
-                checkedBorderColor = MaterialTheme.colorScheme.primary,
-                uncheckedThumbColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                uncheckedBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-            ),
         )
     }
 }
