@@ -50,6 +50,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.mimo.browser.ui.theme.MimoRadii
 import app.mimo.browser.data.BookmarkEntity
 import app.mimo.browser.data.DownloadEntity
 import app.mimo.browser.data.DownloadStatus
@@ -584,7 +585,7 @@ private fun LibraryPageRow(
         modifier = modifier
             .fillMaxWidth()
             .pressScale(interaction, 0.975f),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(MimoRadii.medium),
         color = MaterialTheme.colorScheme.surfaceContainer,
         border = BorderStroke(
             1.dp,
@@ -637,7 +638,7 @@ private fun DownloadRow(
         modifier = modifier
             .fillMaxWidth()
             .pressScale(interaction, 0.975f),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(MimoRadii.medium),
         color = MaterialTheme.colorScheme.surfaceContainer,
         border = BorderStroke(
             1.dp,

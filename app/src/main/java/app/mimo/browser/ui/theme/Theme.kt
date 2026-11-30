@@ -56,11 +56,18 @@ val LocalInterfaceBlur = staticCompositionLocalOf { true }
 /** The dominant tint of the visible content, used for ambient background light. */
 val LocalAmbientTint = staticCompositionLocalOf<Color?> { null }
 
+/** Shared radii: 16 dp for small controls, 24 dp for cards, 32 dp for large panels. */
+object MimoRadii {
+    val small = 16.dp
+    val medium = 24.dp
+    val large = 32.dp
+}
+
 val MimoShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
-    small = RoundedCornerShape(12.dp),
-    medium = RoundedCornerShape(20.dp),
-    large = RoundedCornerShape(28.dp),
+    small = RoundedCornerShape(MimoRadii.small),
+    medium = RoundedCornerShape(MimoRadii.medium),
+    large = RoundedCornerShape(MimoRadii.large),
     extraLarge = RoundedCornerShape(36.dp),
 )
 

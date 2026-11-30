@@ -84,6 +84,7 @@ import app.mimo.browser.ui.components.backdropTopColor
 import app.mimo.browser.ui.components.paperRim
 import app.mimo.browser.ui.components.pressScale
 import app.mimo.browser.ui.displayName
+import app.mimo.browser.ui.theme.MimoRadii
 import app.mimo.browser.ui.theme.LocalDesignProgress
 import app.mimo.browser.ui.theme.LocalMimoTextAlpha
 import app.mimo.browser.ui.util.pluralRu
@@ -517,7 +518,7 @@ fun BrowserSettingsScreen(
 
 @Composable
 private fun SettingsCard(content: @Composable () -> Unit) {
-    val shape = RoundedCornerShape(28.dp)
+    val shape = RoundedCornerShape(MimoRadii.large)
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = shape,
@@ -666,7 +667,7 @@ private fun SettingActionRow(
             .fillMaxWidth()
             .height(54.dp)
             .pressScale(interaction, 0.99f),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(MimoRadii.small),
         color = androidx.compose.ui.graphics.Color.Transparent,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -745,7 +746,7 @@ private fun DesignCard(
                 scaleX = selectionScale
                 scaleY = selectionScale
             },
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(MimoRadii.medium),
         color = container,
         border = BorderStroke(borderWidth, borderColor),
     ) {
@@ -818,7 +819,7 @@ private fun AboutCard(
     status: String?,
     onCheck: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(28.dp)
+    val shape = RoundedCornerShape(MimoRadii.large)
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = shape,

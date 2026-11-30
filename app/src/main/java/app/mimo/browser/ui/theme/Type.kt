@@ -72,24 +72,25 @@ val MimoTypography = Typography(
         letterSpacing = (-0.6).sp,
     ),
     headlineLarge = TextStyle(
-        fontFamily = Unbounded,
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 29.sp,
-        lineHeight = 35.sp,
-        letterSpacing = (-0.5).sp,
+        fontFamily = Manrope,
+        fontWeight = FontWeight.Bold,
+        fontSize = 28.sp,
+        lineHeight = 34.sp,
+        letterSpacing = (-0.4).sp,
     ),
     headlineMedium = TextStyle(
-        fontFamily = Unbounded,
-        fontWeight = FontWeight.Medium,
-        fontSize = 25.sp,
-        lineHeight = 32.sp,
+        fontFamily = Manrope,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = 24.sp,
+        lineHeight = 30.sp,
         letterSpacing = (-0.3).sp,
     ),
     headlineSmall = TextStyle(
-        fontFamily = Unbounded,
-        fontWeight = FontWeight.Medium,
+        fontFamily = Manrope,
+        fontWeight = FontWeight.Bold,
         fontSize = 22.sp,
-        lineHeight = 29.sp,
+        lineHeight = 28.sp,
+        letterSpacing = (-0.2).sp,
     ),
     titleLarge = TextStyle(
         fontFamily = Manrope,
@@ -125,8 +126,8 @@ val MimoTypography = Typography(
     bodySmall = TextStyle(
         fontFamily = Manrope,
         fontWeight = FontWeight.Normal,
-        fontSize = 12.sp,
-        lineHeight = 17.sp,
+        fontSize = 13.sp,
+        lineHeight = 18.sp,
     ),
     labelLarge = TextStyle(
         fontFamily = Manrope,
@@ -145,9 +146,9 @@ val MimoTypography = Typography(
     labelSmall = TextStyle(
         fontFamily = Manrope,
         fontWeight = FontWeight.Medium,
-        fontSize = 11.sp,
-        lineHeight = 15.sp,
-        letterSpacing = 0.2.sp,
+        fontSize = 12.sp,
+        lineHeight = 16.sp,
+        letterSpacing = 0.15.sp,
     ),
 )
 

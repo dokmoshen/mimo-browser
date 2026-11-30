@@ -46,6 +46,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.mimo.browser.ui.theme.MimoRadii
 import app.mimo.browser.search.DuckResult
 import app.mimo.browser.search.DuckSearchState
 import app.mimo.browser.ui.LocalMimoHaptics
@@ -320,7 +321,7 @@ private fun SkeletonResultCard(brush: Brush) {
         modifier = Modifier
             .fillMaxWidth()
             .height(108.dp),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(MimoRadii.medium),
         color = MaterialTheme.colorScheme.surfaceContainer,
         border = BorderStroke(
             1.dp,
@@ -555,7 +556,7 @@ private fun DuckResultCard(
                 offsetY = 14.dp,
                 maxStaggerIndex = 8,
             ),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(MimoRadii.medium),
         color = MaterialTheme.colorScheme.surfaceContainer,
         border = BorderStroke(
             1.dp,
@@ -631,7 +632,7 @@ private fun ResultsFooter(
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = 8.dp),
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(MimoRadii.medium),
         color = MaterialTheme.colorScheme.surfaceContainer,
         border = BorderStroke(
             1.dp,

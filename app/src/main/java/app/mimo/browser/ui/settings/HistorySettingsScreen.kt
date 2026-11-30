@@ -37,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.mimo.browser.ui.theme.MimoRadii
 import app.mimo.browser.data.HistoryEntity
 import app.mimo.browser.ui.LocalMimoHaptics
 import app.mimo.browser.ui.components.MimoBackdrop
@@ -179,7 +180,7 @@ private fun HistoryEntryRow(
         modifier = modifier
             .fillMaxWidth()
             .pressScale(interaction, 0.985f),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(MimoRadii.medium),
         color = MaterialTheme.colorScheme.surfaceContainer,
         border = BorderStroke(
             1.dp,

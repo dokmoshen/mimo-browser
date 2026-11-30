@@ -87,6 +87,7 @@ import app.mimo.browser.ui.components.MimoSectionLabel
 import app.mimo.browser.ui.components.paperRim
 import app.mimo.browser.ui.components.pressScale
 import app.mimo.browser.ui.components.staggeredReveal
+import app.mimo.browser.ui.theme.MimoRadii
 import app.mimo.browser.ui.theme.LocalMimoDarkProgress
 import app.mimo.browser.ui.theme.Unbounded
 import app.mimo.browser.web.UrlKit
@@ -747,7 +748,7 @@ private fun RecentSiteCard(
         modifier = modifier
             .height(84.dp)
             .pressScale(interaction, 0.96f),
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(MimoRadii.medium),
         color = scheme.surfaceContainer,
         contentColor = scheme.onSurface,
         border = BorderStroke(

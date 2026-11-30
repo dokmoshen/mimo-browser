@@ -58,6 +58,7 @@ import app.mimo.browser.ui.components.SiteBadge
 import app.mimo.browser.ui.components.paperRim
 import app.mimo.browser.ui.components.pressScale
 import app.mimo.browser.ui.components.staggeredReveal
+import app.mimo.browser.ui.theme.MimoRadii
 import app.mimo.browser.ui.theme.Unbounded
 import app.mimo.browser.web.TabState
 import app.mimo.browser.web.UrlKit
@@ -215,7 +216,7 @@ private fun TabCard(
                 scaleX = scale
                 scaleY = scale
             },
-        shape = RoundedCornerShape(26.dp),
+        shape = RoundedCornerShape(MimoRadii.medium),
         color = lerp(
             MaterialTheme.colorScheme.surfaceContainerLow,
             MaterialTheme.colorScheme.primaryContainer,
@@ -347,7 +348,7 @@ private fun TabBadge(tab: TabState) {
     if (tab.isPrivate) {
         Surface(
             modifier = Modifier.size(40.dp),
-            shape = RoundedCornerShape(15.dp),
+            shape = RoundedCornerShape(MimoRadii.small),
             color = MaterialTheme.colorScheme.tertiaryContainer,
             contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
         ) {
@@ -362,7 +363,7 @@ private fun TabBadge(tab: TabState) {
     } else if (tab.isHome) {
         Surface(
             modifier = Modifier.size(40.dp),
-            shape = RoundedCornerShape(15.dp),
+            shape = RoundedCornerShape(MimoRadii.small),
             color = MaterialTheme.colorScheme.primaryContainer,
         ) {
             Box(contentAlignment = Alignment.Center) {
@@ -401,7 +402,7 @@ private fun NewTabCard(onClick: () -> Unit) {
             .fillMaxWidth()
             .height(174.dp)
             .pressScale(interaction, 0.94f),
-        shape = RoundedCornerShape(26.dp),
+        shape = RoundedCornerShape(MimoRadii.medium),
         color = MaterialTheme.colorScheme.primary.copy(alpha = 0.06f),
     ) {
         Column(
