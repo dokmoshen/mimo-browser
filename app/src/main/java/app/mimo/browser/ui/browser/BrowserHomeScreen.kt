@@ -160,50 +160,57 @@ fun BrowserHomeScreen(
         ) {
             val brandFade = { (1f - flight.value).coerceIn(0f, 1f) }
 
-            // 1. Brand
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(40.dp),
-                    contentAlignment = Alignment.TopStart,
+            // Status chip, top left
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(40.dp),
+                contentAlignment = Alignment.TopStart,
+            ) {
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = isPrivate,
+                    enter = fadeIn(tween(180)) + expandVertically(
+                        animationSpec = tween(220, easing = FastOutSlowInEasing),
+                    ),
+                    exit = fadeOut(tween(120)) + shrinkVertically(
+                        animationSpec = tween(180, easing = FastOutSlowInEasing),
+                    ),
+                    modifier = Modifier.graphicsLayer { alpha = brandFade() },
                 ) {
-                    androidx.compose.animation.AnimatedVisibility(
-                        visible = isPrivate,
-                        enter = fadeIn(tween(180)) + expandVertically(
-                            animationSpec = tween(220, easing = FastOutSlowInEasing),
-                        ),
-                        exit = fadeOut(tween(120)) + shrinkVertically(
-                            animationSpec = tween(180, easing = FastOutSlowInEasing),
-                        ),
-                        modifier = Modifier.graphicsLayer { alpha = brandFade() },
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.tertiaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
                     ) {
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.tertiaryContainer,
-                            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                        Row(
+                            modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 13.dp, vertical = 7.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Icon(
-                                    MimoIcons.VisibilityOff,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp),
-                                )
-                                Spacer(Modifier.width(7.dp))
-                                Text(
-                                    "Инкогнито · без истории",
-                                    style = MaterialTheme.typography.labelMedium,
-                                )
-                            }
+                            Icon(
+                                MimoIcons.VisibilityOff,
+                                contentDescription = null,
+                                modifier = Modifier.size(16.dp),
+                            )
+                            Spacer(Modifier.width(7.dp))
+                            Text(
+                                "Инкогнито · без истории",
+                                style = MaterialTheme.typography.labelMedium,
+                            )
                         }
                     }
                 }
+            }
+
+            Spacer(Modifier.weight(1f))
+
+            // Brand and search as one block
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
                 LivingMimoLogo(
                     modifier = Modifier
-                        .size(68.dp)
+                        .size(58.dp)
                         .then(
                             if (returning) Modifier
                             else Modifier.staggeredReveal(
@@ -216,7 +223,7 @@ fun BrowserHomeScreen(
                     color = MaterialTheme.colorScheme.primary,
                     accent = MaterialTheme.colorScheme.secondary,
                 )
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(8.dp))
                 Row(
                     modifier = Modifier
                         .then(
@@ -230,7 +237,7 @@ fun BrowserHomeScreen(
                         "mimo",
                         fontFamily = Unbounded,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 28.sp,
+                        fontSize = 26.sp,
                         letterSpacing = (-1).sp,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
@@ -239,17 +246,10 @@ fun BrowserHomeScreen(
                         "browser",
                         style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 2.sp),
                         color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(bottom = 4.dp),
+                        modifier = Modifier.padding(bottom = 3.dp),
                     )
                 }
-            }
-            Spacer(Modifier.weight(0.45f))
-
-            // 2. Search
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
+                Spacer(Modifier.height(22.dp))
                 Box(
                     Modifier
                         .then(
@@ -304,13 +304,14 @@ fun BrowserHomeScreen(
                     }
                 }
             }
-            Spacer(Modifier.weight(0.30f))
+
+            Spacer(Modifier.weight(0.55f))
 
             // 3. Recent shelf
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(164.dp)
+                    .height(196.dp)
                     .graphicsLayer { alpha = brandFade() },
                 contentAlignment = Alignment.TopStart,
             ) {
@@ -338,7 +339,7 @@ fun BrowserHomeScreen(
                     )
                 }
             }
-            Spacer(Modifier.weight(0.25f))
+            Spacer(Modifier.height(10.dp))
         }
 
         Row(
@@ -756,31 +757,10 @@ private fun RecentSitesRow(
 ) {
     val haptics = LocalMimoHaptics.current
     Column(Modifier.fillMaxWidth()) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            MimoSectionLabel(
-                text = "Недавнее",
-                modifier = Modifier.padding(start = 4.dp),
-            )
-            Spacer(Modifier.weight(1f))
-            Surface(
-                onClick = {
-                    haptics.tap()
-                    onOpenHistory()
-                },
-                shape = CircleShape,
-                color = Color.Transparent,
-                contentColor = MaterialTheme.colorScheme.primary,
-            ) {
-                Text(
-                    "История",
-                    style = MaterialTheme.typography.labelMedium,
-                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                )
-            }
-        }
+        MimoSectionLabel(
+            text = "Недавнее",
+            modifier = Modifier.padding(start = 4.dp),
+        )
         Spacer(Modifier.height(8.dp))
         LazyRow(
             modifier = Modifier
@@ -796,6 +776,31 @@ private fun RecentSitesRow(
                         .width(156.dp)
                         .height(108.dp)
                         .staggeredReveal(index = 3 + index, offsetY = 16.dp),
+                )
+            }
+        }
+        Surface(
+            onClick = {
+                haptics.tap()
+                onOpenHistory()
+            },
+            shape = CircleShape,
+            color = Color.Transparent,
+            contentColor = MaterialTheme.colorScheme.primary,
+        ) {
+            Row(
+                modifier = Modifier.padding(start = 4.dp, end = 10.dp, top = 6.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    "История",
+                    style = MaterialTheme.typography.labelMedium,
+                )
+                Spacer(Modifier.width(3.dp))
+                Icon(
+                    MimoIcons.ChevronRight,
+                    contentDescription = null,
+                    modifier = Modifier.size(14.dp),
                 )
             }
         }
