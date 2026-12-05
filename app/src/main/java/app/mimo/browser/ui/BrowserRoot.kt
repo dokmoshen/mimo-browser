@@ -14,6 +14,7 @@ import android.webkit.WebChromeClient
 import android.widget.FrameLayout
 import androidx.activity.BackEventCompat
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalActivity
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -76,6 +77,9 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
@@ -101,6 +105,7 @@ import app.mimo.browser.ui.components.MimoIcons
 import app.mimo.browser.ui.library.BrowserLibraryScreen
 import app.mimo.browser.ui.settings.BrowserSettingsScreen
 import app.mimo.browser.ui.theme.MimoTheme
+import app.mimo.browser.web.FindState
 import app.mimo.browser.web.FullscreenView
 import app.mimo.browser.web.JsDialog
 import app.mimo.browser.web.UrlKit
@@ -174,6 +179,9 @@ private fun BrowserRootContent(
     val tabsOpen by viewModel.tabsOpen.collectAsStateWithLifecycle()
     val menuOpen by viewModel.menuOpen.collectAsStateWithLifecycle()
     val omniboxQuery by viewModel.omniboxQuery.collectAsStateWithLifecycle()
+    val findOpen by viewModel.findOpen.collectAsStateWithLifecycle()
+    val findQuery by viewModel.findQuery.collectAsStateWithLifecycle()
+    val findState by viewModel.findState.collectAsStateWithLifecycle()
     val suggestions by viewModel.suggestions.collectAsStateWithLifecycle()
     val nativeSearch by viewModel.nativeSearch.collectAsStateWithLifecycle()
     val activeTab by viewModel.activeBrowserTab.collectAsStateWithLifecycle()
@@ -230,6 +238,18 @@ private fun BrowserRootContent(
             viewModel.finishOmniboxNavigation()
         }
     }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val activity = LocalActivity.current
+    DisposableEffect(lifecycleOwner, activity) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP && activity?.isChangingConfigurations != true) {
+                viewModel.closeFindBar()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
     LaunchedEffect(menuOpen, activeState?.isHome) {
         if (menuOpen) {
             holdPageBlur = true
@@ -333,7 +353,7 @@ private fun BrowserRootContent(
     }
 
     val overlayBackEnabled = fullscreen != null || jsDialog != null || omniboxOpen ||
-        tabsOpen || menuOpen || destination != Destination.Browser
+        findOpen || tabsOpen || menuOpen || destination != Destination.Browser
     val pageBackGestures = !overlayBackEnabled && activeState?.isHome == false
     val screenWidthPx = with(LocalDensity.current) {
         LocalConfiguration.current.screenWidthDp.dp.toPx()
@@ -371,6 +391,7 @@ private fun BrowserRootContent(
         when {
             fullscreen != null -> viewModel.exitFullscreen()
             jsDialog != null -> viewModel.dismissJsDialog()
+            findOpen -> viewModel.closeFindBar()
             omniboxOpen -> viewModel.closeOmnibox()
             tabsOpen -> viewModel.tabsOpen.value = false
             menuOpen -> viewModel.menuOpen.value = false
@@ -408,6 +429,12 @@ private fun BrowserRootContent(
             tabCount = tabs.size,
             recentSites = recentSites,
             pageTransition = pageTransition,
+            findOpen = findOpen,
+            findQuery = findQuery,
+            findState = findState,
+            onFindQueryChange = viewModel::setFindQuery,
+            onFindNext = viewModel::findNext,
+            onCloseFind = viewModel::closeFindBar,
             onPageTransitionConsumed = { viewModel.consumePageTransition(it) },
             onOpenOmnibox = { viewModel.openOmnibox() },
             onTabs = {
@@ -465,6 +492,8 @@ private fun BrowserRootContent(
                 pageLoading = activeState?.isLoading == true,
                 pageProgress = (activeState?.progress ?: 0) / 100f,
                 privateMode = activeState?.isPrivate == true,
+                canFindInPage = activeState?.isHome == false &&
+                    activeState?.error == null && !nativeSearchActive,
                 backdrop = glassBackdrop,
                 onDockBounds = { dockBounds = it },
                 pageBlurred = pageBlurred,
@@ -505,6 +534,7 @@ private fun BrowserRootContent(
                         scope.launch { snackbarHost.showSnackbar(linkCopiedLabel) }
                     }
                 },
+                onFindInPage = { viewModel.openFindBar() },
                 onToggleDesktop = {
                     viewModel.menuOpen.value = false
                     viewModel.setDesktopMode(!settings.desktopMode)

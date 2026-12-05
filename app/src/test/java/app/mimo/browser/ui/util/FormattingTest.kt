@@ -16,6 +16,15 @@ class FormattingTest {
     }
 
     @Test
+    fun findCounter() {
+        assertEquals("Нет совпадений", findCounterLabel(0, 0))
+        assertEquals("1 из 1", findCounterLabel(1, 0))
+        assertEquals("5 из 17", findCounterLabel(17, 4))
+        assertEquals("17 из 17", findCounterLabel(17, 99))
+        assertEquals("1 из 17", findCounterLabel(17, -1))
+    }
+
+    @Test
     fun byteFormatting() {
         assertEquals("512 Б", formatBytes(512))
         assertEquals("1.0 КБ", formatBytes(1024))

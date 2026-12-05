@@ -35,6 +35,8 @@ import app.mimo.browser.data.HistoryRepository
 import app.mimo.browser.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -66,6 +68,18 @@ data class TabState(
     val isHome: Boolean get() = UrlKit.isHome(url)
     val displayHost: String get() = UrlKit.host(url)
     val displayTitle: String get() = UrlKit.titleOr(url, title)
+}
+
+data class FindState(
+    val total: Int = 0,
+    val ordinal: Int = 0,
+    val searching: Boolean = false,
+) {
+    fun advance(forward: Boolean): FindState {
+        if (total <= 1) return copy(ordinal = 0)
+        val step = if (forward) 1 else -1
+        return copy(ordinal = (ordinal + step + total) % total)
+    }
 }
 
 class BrowserTab internal constructor(
@@ -149,6 +163,14 @@ class BrowserEngine(
     private val _jsDialog = MutableStateFlow<JsDialog?>(null)
     val jsDialog: StateFlow<JsDialog?> = _jsDialog.asStateFlow()
 
+    private val _findState = MutableStateFlow(FindState())
+    val findState: StateFlow<FindState> = _findState.asStateFlow()
+
+    private var findRequestJob: Job? = null
+    private var findWatchdog: Job? = null
+    private var findGeneration = 0
+    private var findCountPending = false
+
     private val _pageTransition = MutableStateFlow<PageTransition?>(null)
     val pageTransition: StateFlow<PageTransition?> = _pageTransition.asStateFlow()
 
@@ -185,6 +207,7 @@ class BrowserEngine(
     }
 
     fun newTab(url: String? = null, select: Boolean = true, private: Boolean = false): BrowserTab {
+        if (select) clearFindInPage()
         val previous = if (select) _activeTab.value else null
         val previousSnapshot = previous
             ?.takeIf { !it.current.isHome }
@@ -236,6 +259,7 @@ class BrowserEngine(
         val target = tabs[id] ?: return
         val previous = _activeTab.value
         if (previous === target) return
+        clearFindInPage()
         val previousIndex = previous?.let { tabs.keys.indexOf(it.id) } ?: -1
         val targetIndex = tabs.keys.indexOf(id)
         val direction = when {
@@ -263,6 +287,7 @@ class BrowserEngine(
     fun closeTab(id: Long) {
         val tab = tabs[id] ?: return
         val wasActive = _activeTab.value?.id == id
+        if (wasActive) clearFindInPage()
         val closingSnapshot = if (wasActive && !tab.current.isHome) {
             capturePageSnapshot(tab.webView)
         } else {
@@ -299,6 +324,7 @@ class BrowserEngine(
     }
 
     fun closeAllTabs() {
+        clearFindInPage()
         val closingSnapshot = _activeTab.value
             ?.takeIf { !it.current.isHome }
             ?.let { capturePageSnapshot(it.webView) }
@@ -417,6 +443,70 @@ class BrowserEngine(
     fun currentWebView(): WebView? = _activeTab.value?.webView
 
     fun currentState(): TabState? = _activeTab.value?.current
+
+    /**
+     * Debounces typing, then runs a native WebView find. The ordinal is tracked
+     * locally: WebView versions disagree about it, so only the match count is
+     * taken from the callback.
+     */
+    fun findInPage(query: String) {
+        findRequestJob?.cancel()
+        findWatchdog?.cancel()
+        val tab = _activeTab.value
+        if (query.isBlank() || tab == null || tab.current.isHome) {
+            clearFindInPage()
+            return
+        }
+        val generation = ++findGeneration
+        _findState.value = FindState(searching = true)
+        findRequestJob = scope.launch {
+            delay(FIND_DEBOUNCE_MS)
+            if (generation != findGeneration || _activeTab.value !== tab) return@launch
+            findCountPending = true
+            tab.webView.setFindListener { activeOrdinal, numberOfMatches, done ->
+                if (generation != findGeneration || _activeTab.value !== tab ||
+                    !findCountPending || !done
+                ) {
+                    return@setFindListener
+                }
+                findCountPending = false
+                findWatchdog?.cancel()
+                val safeOrdinal = activeOrdinal.coerceIn(
+                    0,
+                    (numberOfMatches - 1).coerceAtLeast(0),
+                )
+                _findState.value = FindState(
+                    total = numberOfMatches,
+                    ordinal = safeOrdinal,
+                )
+            }
+            findWatchdog = scope.launch {
+                delay(FIND_TIMEOUT_MS)
+                if (generation == findGeneration && _findState.value.searching) {
+                    _findState.value = FindState()
+                }
+            }
+            tab.webView.findAllAsync(query)
+        }
+    }
+
+    fun findNextInPage(forward: Boolean) {
+        val state = _findState.value
+        if (state.total <= 0 || state.searching) return
+        _findState.value = state.advance(forward)
+        _activeTab.value?.webView?.findNext(forward)
+    }
+
+    fun clearFindInPage() {
+        findGeneration++
+        findRequestJob?.cancel()
+        findWatchdog?.cancel()
+        findRequestJob = null
+        findWatchdog = null
+        findCountPending = false
+        _activeTab.value?.webView?.clearMatches()
+        if (_findState.value != FindState()) _findState.value = FindState()
+    }
 
     fun provideFileChooserResult(uris: Array<Uri>?) {
         pendingFileChooser?.onReceiveValue(uris ?: emptyArray())
@@ -635,6 +725,7 @@ class BrowserEngine(
         }
 
         override fun onPageStarted(view: WebView, url: String?, favicon: Bitmap?) {
+            if (_activeTab.value === tab) clearFindInPage()
             pendingDirection = 0
             tab.update {
                 it.copy(
@@ -828,6 +919,9 @@ class BrowserEngine(
     }
 
     companion object {
+        private const val FIND_DEBOUNCE_MS = 250L
+        private const val FIND_TIMEOUT_MS = 1_500L
+
         private const val LINK_LONG_PRESS_JS = """
 (function(){
   if (window.__mimoLinkLongPress) return;

@@ -68,3 +68,9 @@ fun pluralRu(count: Int, one: String, few: String, many: String): String {
         else -> many
     }
 }
+
+fun findCounterLabel(total: Int, ordinal: Int): String {
+    if (total <= 0) return "Нет совпадений"
+    val safeOrdinal = ordinal.coerceIn(0, total - 1)
+    return "${safeOrdinal + 1} из $total"
+}

@@ -107,6 +107,7 @@ fun BrowserSurfaceHost(
     canGoForward: Boolean,
     desktopMode: Boolean,
     hasPage: Boolean,
+    canFindInPage: Boolean = false,
     pageLoading: Boolean = false,
     pageProgress: Float = 0f,
     privateMode: Boolean = false,
@@ -126,6 +127,7 @@ fun BrowserSurfaceHost(
     onDownloads: () -> Unit,
     onShare: () -> Unit,
     onCopyLink: () -> Unit,
+    onFindInPage: () -> Unit,
     onToggleDesktop: () -> Unit,
     onOpenExternal: () -> Unit,
     onSettings: () -> Unit,
@@ -214,7 +216,7 @@ fun BrowserSurfaceHost(
                 else -> 302.dp
             }
             val panelHeight = when {
-                expanded -> (maxHeight - 150.dp).coerceAtMost(if (hasPage) 440.dp else 320.dp)
+                expanded -> (maxHeight - 150.dp).coerceAtMost(if (hasPage) 480.dp else 320.dp)
                 collapsed -> 56.dp
                 else -> 68.dp
             }
@@ -464,6 +466,7 @@ fun BrowserSurfaceHost(
                             downloadCount = downloadCount,
                             desktopMode = desktopMode,
                             hasPage = hasPage,
+                            canFindInPage = canFindInPage,
                             onDismiss = onDismiss,
                             onTabs = onTabs,
                             onNewPrivateTab = onNewPrivateTab,
@@ -471,6 +474,7 @@ fun BrowserSurfaceHost(
                             onDownloads = onDownloads,
                             onShare = onShare,
                             onCopyLink = onCopyLink,
+                            onFindInPage = onFindInPage,
                             onToggleDesktop = onToggleDesktop,
                             onOpenExternal = onOpenExternal,
                             onSettings = onSettings,
@@ -804,6 +808,7 @@ private fun MenuContent(
     downloadCount: Int,
     desktopMode: Boolean,
     hasPage: Boolean,
+    canFindInPage: Boolean = false,
     backdrop: GlassBackdrop? = null,
     pageBlurred: Boolean = false,
     pageGlass: Boolean = false,
@@ -815,6 +820,7 @@ private fun MenuContent(
     onDownloads: () -> Unit,
     onShare: () -> Unit,
     onCopyLink: () -> Unit,
+    onFindInPage: () -> Unit,
     onToggleDesktop: () -> Unit,
     onOpenExternal: () -> Unit,
     onSettings: () -> Unit,
@@ -909,19 +915,27 @@ private fun MenuContent(
                 revealIndex = 5,
                 onClick = onCopyLink,
             )
+            if (canFindInPage) {
+                MenuRow(
+                    icon = MimoIcons.Search,
+                    label = "Найти на странице",
+                    revealIndex = 6,
+                    onClick = onFindInPage,
+                )
+            }
         }
         MenuRow(
             icon = BrowserIcons.Desktop,
             label = "Версия для компьютера",
             checked = desktopMode,
-            revealIndex = 6,
+            revealIndex = 7,
             onClick = onToggleDesktop,
         )
         if (hasPage) {
             MenuRow(
                 icon = BrowserIcons.ExternalLink,
                 label = "Открыть в другом браузере",
-                revealIndex = 7,
+                revealIndex = 8,
                 onClick = onOpenExternal,
             )
         }
@@ -932,7 +946,7 @@ private fun MenuContent(
         MenuRow(
             icon = MimoIcons.Settings,
             label = "Настройки",
-            revealIndex = 8,
+            revealIndex = 9,
             onClick = onSettings,
         )
     }

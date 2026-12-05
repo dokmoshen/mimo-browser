@@ -18,6 +18,7 @@ import app.mimo.browser.search.DuckSearchState
 import app.mimo.browser.web.BrowserEngine
 import app.mimo.browser.web.BrowserTab
 import app.mimo.browser.web.FileChooserRequest
+import app.mimo.browser.web.FindState
 import app.mimo.browser.web.FullscreenView
 import app.mimo.browser.web.JsDialog
 import app.mimo.browser.web.PageTransition
@@ -92,6 +93,8 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     val tabsOpen = MutableStateFlow(false)
     val menuOpen = MutableStateFlow(false)
     val omniboxQuery = MutableStateFlow("")
+    val findOpen = MutableStateFlow(false)
+    val findQuery = MutableStateFlow("")
     val libraryQuery = MutableStateFlow("")
     val nativeSearch = MutableStateFlow<DuckSearchState?>(null)
     private var nativeSearchJob: Job? = null
@@ -105,6 +108,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     val fileChooser: StateFlow<FileChooserRequest?> = engine.fileChooser
     val jsDialog: StateFlow<JsDialog?> = engine.jsDialog
     val pageTransition: StateFlow<PageTransition?> = engine.pageTransition
+    val findState: StateFlow<FindState> = engine.findState
     val engineMessages = engine.messages
 
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 8)
@@ -160,6 +164,12 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
                 .map { it?.url.orEmpty() }
                 .distinctUntilChanged()
                 .collect { url -> syncNativeSearch(url) }
+        }
+        viewModelScope.launch {
+            activeState
+                .map { it?.id to it?.url }
+                .distinctUntilChanged()
+                .collect { if (findOpen.value) closeFindBar() }
         }
     }
 
@@ -396,6 +406,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun openOmnibox(prefill: String? = null) {
+        closeFindBar()
         omniboxNavigation.value = null
         omniboxQuery.value = prefill.orEmpty()
         menuOpen.value = false
@@ -407,6 +418,28 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         omniboxNavigation.value = null
         omniboxOpen.value = false
         omniboxQuery.value = ""
+    }
+
+    fun openFindBar() {
+        findQuery.value = ""
+        engine.clearFindInPage()
+        menuOpen.value = false
+        findOpen.value = true
+    }
+
+    fun closeFindBar() {
+        findOpen.value = false
+        findQuery.value = ""
+        engine.clearFindInPage()
+    }
+
+    fun setFindQuery(query: String) {
+        findQuery.value = query
+        engine.findInPage(query)
+    }
+
+    fun findNext(forward: Boolean) {
+        engine.findNextInPage(forward)
     }
 
     fun openLibrary(tab: LibraryTab) {
@@ -437,6 +470,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
         tabsOpen.value = false
         omniboxNavigation.value = null
         omniboxOpen.value = false
+        closeFindBar()
     }
 
     fun newTab(url: String? = null) {

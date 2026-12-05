@@ -16,11 +16,13 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.scaleIn
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -76,6 +78,7 @@ import app.mimo.browser.ui.components.BrowserIcons
 import app.mimo.browser.ui.components.BrowserIllustration
 import app.mimo.browser.ui.components.MimoBackdrop
 import app.mimo.browser.ui.theme.LocalInterfaceBlur
+import app.mimo.browser.web.FindState
 import app.mimo.browser.ui.components.MimoIcons
 import app.mimo.browser.ui.components.MimoLogo
 import app.mimo.browser.ui.components.staggeredReveal
@@ -97,6 +100,12 @@ fun BrowserContent(
     tabCount: Int,
     recentSites: List<RecentSite>,
     pageTransition: PageTransition?,
+    findOpen: Boolean = false,
+    findQuery: String = "",
+    findState: FindState = FindState(),
+    onFindQueryChange: (String) -> Unit = {},
+    onFindNext: (Boolean) -> Unit = {},
+    onCloseFind: () -> Unit = {},
     onPageTransitionConsumed: (Long) -> Unit,
     onOpenOmnibox: () -> Unit,
     onTabs: () -> Unit,
@@ -368,7 +377,7 @@ fun BrowserContent(
             threshold = pullThreshold,
         )
 
-        val addressVisible = chromeVisible && state.error == null
+        val addressVisible = (chromeVisible || findOpen) && state.error == null
         Column(
             modifier = Modifier
                 .fillMaxWidth()
@@ -385,6 +394,31 @@ fun BrowserContent(
                 onStop = onStop,
                 onBookmark = onBookmark,
             )
+            AnimatedVisibility(
+                visible = findOpen && state.error == null,
+                enter = fadeIn(tween(180)) + expandVertically(
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioNoBouncy,
+                        stiffness = Spring.StiffnessMediumLow,
+                    ),
+                    expandFrom = Alignment.Top,
+                ),
+                exit = fadeOut(tween(160)) + shrinkVertically(
+                    animationSpec = tween(160, easing = FastOutSlowInEasing),
+                    shrinkTowards = Alignment.Top,
+                ),
+            ) {
+                Column {
+                    Spacer(Modifier.height(8.dp))
+                    BrowserFindBar(
+                        query = findQuery,
+                        state = findState,
+                        onQueryChange = onFindQueryChange,
+                        onNext = onFindNext,
+                        onClose = onCloseFind,
+                    )
+                }
+            }
         }
 
         AnimatedVisibility(
