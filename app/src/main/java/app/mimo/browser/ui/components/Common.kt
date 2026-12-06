@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -56,6 +57,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
@@ -752,15 +754,24 @@ fun SiteBadge(
     modifier: Modifier = Modifier,
     favicon: Bitmap? = null,
     size: Dp = 40.dp,
+    shape: Shape? = null,
 ) {
     val design = LocalDesignLanguage.current
     val designProgress = LocalDesignProgress.current
     val textAlpha = LocalMimoTextAlpha.current
+    val dark = LocalMimoDark.current
     val scheme = MaterialTheme.colorScheme
+    val resolved = rememberSiteIcon(url)
+    val icon = favicon ?: resolved
     val badgeBackground by animateColorAsState(
         targetValue = scheme.surfaceContainerHigh,
         animationSpec = tween(360, easing = FastOutSlowInEasing),
         label = "badgeBackground",
+    )
+    val paperBackground by animateColorAsState(
+        targetValue = if (dark) scheme.inverseSurface else scheme.surfaceContainerLowest,
+        animationSpec = tween(360, easing = FastOutSlowInEasing),
+        label = "badgePaper",
     )
     val badgeContent by animateColorAsState(
         targetValue = if (design == DesignLanguage.NOTHING) {
@@ -776,15 +787,22 @@ fun SiteBadge(
         animationSpec = tween(360, easing = FastOutSlowInEasing),
         label = "badgeCorner",
     )
+    val monogram = UrlKit.monogram(url)
+    val family = if (designProgress < 0.5f) Unbounded else FontFamily.Monospace
     Surface(
         modifier = modifier.size(size),
-        shape = RoundedCornerShape(corner),
-        color = badgeBackground,
+        shape = shape ?: RoundedCornerShape(corner),
+        color = if (icon != null) paperBackground else badgeBackground,
+        border = if (icon != null) {
+            BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = 0.35f))
+        } else {
+            null
+        },
     ) {
         Box(contentAlignment = Alignment.Center) {
-            if (favicon != null) {
+            if (icon != null) {
                 Image(
-                    bitmap = favicon.asImageBitmap(),
+                    bitmap = icon.asImageBitmap(),
                     contentDescription = null,
                     modifier = Modifier
                         .fillMaxSize()
@@ -792,9 +810,19 @@ fun SiteBadge(
                     contentScale = ContentScale.Fit,
                 )
             } else {
+                if (design != DesignLanguage.NOTHING) {
+                    Text(
+                        text = monogram,
+                        fontFamily = family,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = (size.value * 0.38f).sp,
+                        color = scheme.onSurface.copy(alpha = 0.25f * textAlpha),
+                        modifier = Modifier.offset(y = 0.75.dp),
+                    )
+                }
                 Text(
-                    text = UrlKit.monogram(url),
-                    fontFamily = if (designProgress < 0.5f) Unbounded else FontFamily.Monospace,
+                    text = monogram,
+                    fontFamily = family,
                     fontWeight = FontWeight.Bold,
                     fontSize = (size.value * 0.38f).sp,
                     color = badgeContent.copy(alpha = badgeContent.alpha * textAlpha),

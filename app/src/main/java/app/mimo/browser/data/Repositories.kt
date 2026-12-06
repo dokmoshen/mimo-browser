@@ -2,6 +2,8 @@ package app.mimo.browser.data
 
 import android.app.DownloadManager
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.content.Intent
 import android.net.Uri
 import android.os.Environment
@@ -10,6 +12,7 @@ import androidx.core.content.FileProvider
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.net.URLDecoder
 
@@ -253,5 +256,68 @@ class DownloadRepository(
         if (!declared.isNullOrBlank() && declared != "application/octet-stream") return declared
         val ext = fileName.substringAfterLast('.', "").lowercase()
         return MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: declared
+    }
+}
+
+class FaviconRepository(private val dao: FaviconDao) {
+
+    private val memory = FaviconMemoryCache<Bitmap>()
+
+    fun peek(url: String): Bitmap? {
+        val key = FaviconKey.of(url) ?: return null
+        return memory.peek(key)
+    }
+
+    suspend fun resolve(url: String): Bitmap? = withContext(Dispatchers.IO) {
+        val key = FaviconKey.of(url) ?: return@withContext null
+        memory.peek(key)?.let { return@withContext it }
+        val entity = dao.find(key) ?: return@withContext null
+        val bitmap = runCatching {
+            BitmapFactory.decodeByteArray(entity.icon, 0, entity.icon.size)
+        }.getOrNull() ?: return@withContext null
+        if (bitmap.width > 512 || bitmap.height > 512) {
+            bitmap.recycle()
+            return@withContext null
+        }
+        memory.put(key, bitmap)
+        bitmap
+    }
+
+    suspend fun capture(url: String, icon: Bitmap) = withContext(Dispatchers.IO) {
+        val key = FaviconKey.of(url) ?: return@withContext
+        val target = FaviconCodecRules.targetSize(icon.width, icon.height)
+            ?: return@withContext
+        val scaled = if (target.first == icon.width && target.second == icon.height) {
+            icon.copy(Bitmap.Config.ARGB_8888, false)
+        } else {
+            Bitmap.createScaledBitmap(icon, target.first, target.second, true)
+        }
+        val bytes = runCatching {
+            ByteArrayOutputStream().use { out ->
+                scaled.compress(Bitmap.CompressFormat.PNG, 100, out)
+                out.toByteArray()
+            }
+        }.getOrNull() ?: return@withContext
+        if (!FaviconCodecRules.shouldStore(bytes)) return@withContext
+        dao.upsert(
+            FaviconEntity(
+                host = key,
+                icon = bytes,
+                width = scaled.width,
+                height = scaled.height,
+                updatedAt = System.currentTimeMillis(),
+            ),
+        )
+        memory.put(key, scaled)
+        dao.trimTo(MAX_ENTRIES)
+    }
+
+    suspend fun clear() = withContext(Dispatchers.IO) {
+        dao.clear()
+        memory.evictAll()
+    }
+
+    private companion object {
+        const val MAX_ENTRIES = 200
     }
 }

@@ -4,6 +4,7 @@ import android.content.Context
 import app.mimo.browser.data.BookmarkRepository
 import app.mimo.browser.data.BrowserDatabase
 import app.mimo.browser.data.DownloadRepository
+import app.mimo.browser.data.FaviconRepository
 import app.mimo.browser.data.HistoryRepository
 import app.mimo.browser.preferences.BrowserPreferences
 
@@ -12,6 +13,7 @@ class AppContainer(context: Context) {
     val history = HistoryRepository(database.historyDao())
     val bookmarks = BookmarkRepository(database.bookmarkDao())
     val downloads = DownloadRepository(context, database.downloadDao())
+    val favicons = FaviconRepository(database.faviconDao())
     val preferences = BrowserPreferences(context)
 }
 

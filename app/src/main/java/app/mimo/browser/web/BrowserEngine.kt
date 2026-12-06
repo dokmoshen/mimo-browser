@@ -31,6 +31,7 @@ import androidx.compose.runtime.mutableStateOf
 import app.mimo.browser.preferences.BrowserSettings
 import app.mimo.browser.preferences.BrowserPreferences
 import app.mimo.browser.data.DownloadRepository
+import app.mimo.browser.data.FaviconRepository
 import app.mimo.browser.data.HistoryRepository
 import app.mimo.browser.R
 import kotlinx.coroutines.CoroutineScope
@@ -132,6 +133,7 @@ data class PageTransition(
 class BrowserEngine(
     private val context: Context,
     private val history: HistoryRepository,
+    private val favicons: FaviconRepository,
     private val downloads: DownloadRepository,
     private val preferences: BrowserPreferences,
     private val scope: CoroutineScope,
@@ -836,7 +838,12 @@ class BrowserEngine(
         }
 
         override fun onReceivedIcon(view: WebView, icon: Bitmap?) {
-            if (icon != null) tab.update { it.copy(favicon = icon) }
+            if (icon == null) return
+            tab.update { it.copy(favicon = icon) }
+            if (!tab.current.isPrivate) {
+                val url = view.url ?: tab.current.url
+                scope.launch { favicons.capture(url, icon) }
+            }
         }
 
         override fun onCreateWindow(

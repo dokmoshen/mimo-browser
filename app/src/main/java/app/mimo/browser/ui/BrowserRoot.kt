@@ -53,6 +53,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -101,6 +102,7 @@ import app.mimo.browser.ui.components.BrowserSurfaceHost
 import app.mimo.browser.ui.components.GlassBackdrop
 import app.mimo.browser.ui.components.captureGlassBackdrop
 import app.mimo.browser.ui.components.MimoBackdrop
+import app.mimo.browser.ui.components.LocalSiteIconResolver
 import app.mimo.browser.ui.components.MimoIcons
 import app.mimo.browser.ui.library.BrowserLibraryScreen
 import app.mimo.browser.ui.settings.BrowserSettingsScreen
@@ -143,12 +145,14 @@ fun MimoBrowserRoot(
         interfaceBlur = settings.interfaceBlur,
         animateChanges = ready,
     ) {
-        BrowserRootContent(
-            viewModel = viewModel,
-            settings = settings,
-            incomingUrl = incomingUrl,
-            onIncomingUrlConsumed = onIncomingUrlConsumed,
-        )
+        CompositionLocalProvider(LocalSiteIconResolver provides viewModel.siteIcons) {
+            BrowserRootContent(
+                viewModel = viewModel,
+                settings = settings,
+                incomingUrl = incomingUrl,
+                onIncomingUrlConsumed = onIncomingUrlConsumed,
+            )
+        }
     }
 }
 

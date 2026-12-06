@@ -88,6 +88,7 @@ import app.mimo.browser.ui.components.BrowserIcons
 import app.mimo.browser.ui.components.MimoBackdrop
 import app.mimo.browser.ui.components.MimoIcons
 import app.mimo.browser.ui.components.MimoSectionLabel
+import app.mimo.browser.ui.components.SiteBadge
 import app.mimo.browser.ui.components.paperRim
 import app.mimo.browser.ui.components.pressScale
 import app.mimo.browser.ui.components.staggeredReveal
@@ -818,7 +819,6 @@ private fun RecentSiteCard(
     val scheme = MaterialTheme.colorScheme
     val host = UrlKit.host(site.url).removePrefix("www.").ifBlank { site.url }
     val title = site.title.trim().ifBlank { host }
-    val initial = host.firstOrNull()?.uppercase() ?: "•"
     Surface(
         onClick = {
             haptics.tap()
@@ -841,20 +841,11 @@ private fun RecentSiteCard(
                 .fillMaxSize()
                 .padding(horizontal = 12.dp, vertical = 10.dp),
         ) {
-            Surface(
+            SiteBadge(
+                url = site.url,
+                size = 32.dp,
                 shape = CircleShape,
-                color = scheme.primaryContainer,
-                contentColor = scheme.onPrimaryContainer,
-                modifier = Modifier.size(28.dp),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text(
-                        initial,
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-            }
+            )
             Spacer(Modifier.height(8.dp))
             Text(
                 host,

@@ -41,6 +41,33 @@ data class DownloadEntity(
     val localPath: String?,
 )
 
+@Entity(tableName = "favicons")
+data class FaviconEntity(
+    @PrimaryKey val host: String,
+    val icon: ByteArray,
+    val width: Int,
+    val height: Int,
+    val updatedAt: Long,
+)
+
+@Dao
+interface FaviconDao {
+    @Query("SELECT * FROM favicons WHERE host = :host LIMIT 1")
+    suspend fun find(host: String): FaviconEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(entity: FaviconEntity)
+
+    @Query("DELETE FROM favicons WHERE host NOT IN (SELECT host FROM favicons ORDER BY updatedAt DESC LIMIT :keep)")
+    suspend fun trimTo(keep: Int)
+
+    @Query("SELECT COUNT(*) FROM favicons")
+    suspend fun count(): Int
+
+    @Query("DELETE FROM favicons")
+    suspend fun clear()
+}
+
 @Dao
 interface HistoryDao {
     @Query("SELECT * FROM history ORDER BY visitedAt DESC LIMIT :limit")
@@ -135,16 +162,35 @@ interface DownloadDao {
 }
 
 @Database(
-    entities = [HistoryEntity::class, BookmarkEntity::class, DownloadEntity::class],
-    version = 1,
+    entities = [
+        HistoryEntity::class,
+        BookmarkEntity::class,
+        DownloadEntity::class,
+        FaviconEntity::class,
+    ],
+    version = 2,
     exportSchema = false,
 )
 abstract class BrowserDatabase : RoomDatabase() {
     abstract fun historyDao(): HistoryDao
     abstract fun bookmarkDao(): BookmarkDao
     abstract fun downloadDao(): DownloadDao
+    abstract fun faviconDao(): FaviconDao
 
     companion object {
+        private val MIGRATION_1_2 = object : androidx.room.migration.Migration(1, 2) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS favicons (" +
+                        "host TEXT NOT NULL PRIMARY KEY, " +
+                        "icon BLOB NOT NULL, " +
+                        "width INTEGER NOT NULL, " +
+                        "height INTEGER NOT NULL, " +
+                        "updatedAt INTEGER NOT NULL)",
+                )
+            }
+        }
+
         @Volatile
         private var instance: BrowserDatabase? = null
 
@@ -153,7 +199,7 @@ abstract class BrowserDatabase : RoomDatabase() {
                 context.applicationContext,
                 BrowserDatabase::class.java,
                 "mimo-browser.db",
-            ).build().also { instance = it }
+            ).addMigrations(MIGRATION_1_2).build().also { instance = it }
         }
     }
 }

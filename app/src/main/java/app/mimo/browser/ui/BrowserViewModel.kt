@@ -15,6 +15,8 @@ import app.mimo.browser.preferences.ThemeMode
 import app.mimo.browser.search.DuckDuckGo
 import app.mimo.browser.search.DuckSearchPage
 import app.mimo.browser.search.DuckSearchState
+import app.mimo.browser.ui.components.RepositorySiteIconResolver
+import app.mimo.browser.ui.components.SiteIconResolver
 import app.mimo.browser.web.BrowserEngine
 import app.mimo.browser.web.BrowserTab
 import app.mimo.browser.web.FileChooserRequest
@@ -79,10 +81,13 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     private val engine = BrowserEngine(
         context = application,
         history = container.history,
+        favicons = container.favicons,
         downloads = container.downloads,
         preferences = container.preferences,
         scope = viewModelScope,
     )
+
+    val siteIcons: SiteIconResolver = RepositorySiteIconResolver(container.favicons)
 
     val ready = MutableStateFlow(false)
     val settings = MutableStateFlow(BrowserSettings())
@@ -583,6 +588,7 @@ class BrowserViewModel(application: Application) : AndroidViewModel(application)
     fun clearWebData() {
         viewModelScope.launch(Dispatchers.Main) {
             engine.clearBrowsingData()
+            container.favicons.clear()
             _messages.tryEmit(app.getString(R.string.web_data_cleared))
         }
     }
